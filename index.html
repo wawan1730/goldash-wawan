@@ -1,0 +1,2339 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Brankas Emas — Portofolio Logam Mulia &amp; Kalkulator Zakat</title>
+  <script src="https://cdn.tailwindcss.com/3.4.17"></script>
+  <script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+  <script src="https://unpkg.com/lucide@0.460.0/dist/umd/lucide.min.js"></script>
+  <style>
+    :root {
+      --bg-canvas: #f8f7f3;
+      --gold-600: #b45309;
+      --gold-500: #d97706;
+      --gold-100: #fef3c7;
+    }
+    body {
+      font-family: "Inter", -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      background-color: var(--bg-canvas);
+      color: #0f172a;
+      -webkit-font-smoothing: antialiased;
+    }
+    .tabular-nums {
+      font-variant-numeric: tabular-nums;
+    }
+    .gold-gradient {
+      background: linear-gradient(135deg, #92400e 0%, #b45309 45%, #d97706 100%);
+    }
+    .card-surface {
+      background: #ffffff;
+      border: 1px solid #e7e5e0;
+      box-shadow: 0 1px 2px rgba(15, 23, 42, 0.04);
+    }
+    .tab-btn-active {
+      background-color: #0f172a;
+      color: #ffffff;
+    }
+    .tab-btn-inactive {
+      color: #475569;
+    }
+    .tab-btn-inactive:hover {
+      background-color: #f1f5f9;
+      color: #0f172a;
+    }
+    .toast-enter {
+      animation: toastSlide 0.25s ease-out forwards;
+    }
+    @keyframes toastSlide {
+      from { opacity: 0; transform: translateY(12px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+    @keyframes spin {
+      to { transform: rotate(360deg); }
+    }
+    .animate-spin-fast {
+      animation: spin 0.8s linear infinite;
+    }
+  </style>
+</head>
+<body class="min-h-screen flex flex-col">
+
+  <!-- Top Navigation -->
+  <header class="sticky top-0 z-30 bg-white/95 backdrop-blur border-b border-stone-200">
+    <div class="max-w-7xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between gap-3">
+      <div class="flex items-center gap-2.5 min-w-0">
+        <div class="w-9 h-9 rounded-xl gold-gradient flex items-center justify-center text-white shadow-sm shrink-0">
+          <i data-lucide="coins" class="w-5 h-5"></i>
+        </div>
+        <div class="min-w-0">
+          <h1 class="text-base sm:text-lg font-bold tracking-tight text-slate-900 truncate">Brankas Emas</h1>
+          <p class="text-[11px] text-slate-500 hidden sm:block">Portofolio Logam Mulia &amp; Zakat</p>
+        </div>
+      </div>
+
+      <!-- Primary Tabs -->
+      <nav class="flex items-center gap-1 bg-stone-100 p-1 rounded-xl" aria-label="Navigasi utama">
+        <button type="button" data-tab="dashboard" class="tab-nav-btn tab-btn-active px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="layout-dashboard" class="w-4 h-4"></i>
+          <span>Ringkasan</span>
+        </button>
+        <button type="button" data-tab="portfolio" class="tab-nav-btn tab-btn-inactive px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="list-ordered" class="w-4 h-4"></i>
+          <span>Portofolio</span>
+          <span id="navCountBadge" class="ml-0.5 text-[11px] px-1.5 py-0.5 rounded-full bg-amber-100 text-amber-800 font-semibold tabular-nums">33</span>
+        </button>
+        <button type="button" data-tab="zakat" class="tab-nav-btn tab-btn-inactive px-3 sm:px-4 py-1.5 rounded-lg text-xs sm:text-sm font-medium transition flex items-center gap-1.5">
+          <i data-lucide="scale" class="w-4 h-4"></i>
+          <span>Zakat</span>
+        </button>
+      </nav>
+
+      <div class="flex items-center gap-2 shrink-0">
+        <button type="button" id="btnOpenCloudSync" class="px-2.5 sm:px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-50 hover:bg-emerald-100 text-emerald-800 border border-emerald-200 transition flex items-center gap-1.5" title="Sinkronisasi Google Sheet">
+          <i data-lucide="cloud" class="w-4 h-4"></i>
+          <span class="hidden md:inline" id="cloudSyncBtnLabel">Sync Sheet</span>
+        </button>
+        <button type="button" id="btnQuickAdd" class="gold-gradient hover:opacity-95 text-white text-xs sm:text-sm font-semibold px-3 sm:px-4 py-2 rounded-xl shadow-sm transition flex items-center gap-1.5">
+          <i data-lucide="plus" class="w-4 h-4"></i>
+          <span class="hidden sm:inline">Tambah Emas</span>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Main Content -->
+  <main class="flex-1 max-w-7xl w-full mx-auto px-4 sm:px-6 py-5 space-y-5">
+
+    <!-- Realtime Buyback Control Bar -->
+    <section class="card-surface rounded-2xl p-4 sm:p-5">
+      <div class="flex flex-col gap-4">
+        <!-- Header Row: Source Badge & Action Buttons -->
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2.5">
+          <div class="flex flex-wrap items-center gap-2">
+            <span class="inline-flex items-center gap-1.5 text-xs font-bold uppercase tracking-wider text-slate-700">
+              <span class="w-2 h-2 rounded-full bg-emerald-500"></span>
+              Harga Emas Antam (Jual &amp; Buyback)
+            </span>
+            <span id="priceSourceBadge" class="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">
+              Antam Resmi · 24 Des 2026
+            </span>
+            <span id="liveMetaText" class="text-xs text-slate-500"></span>
+          </div>
+
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnSyncLive" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition">
+              <i data-lucide="refresh-cw" id="syncIcon" class="w-3.5 h-3.5"></i>
+              <span>Sync Spot Realtime</span>
+            </button>
+            <button type="button" id="btnPresetAntam" class="px-3 py-1.5 rounded-xl text-xs font-medium bg-stone-100 hover:bg-stone-200 text-slate-700 transition">
+              Antam 24 Des
+            </button>
+            <a href="https://www.anekalogam.co.id/id/logam-mulia" target="_blank" rel="noopener noreferrer" class="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-xs font-medium bg-stone-100 hover:bg-stone-200 text-slate-700 transition">
+              <span>Cek Aneka Logam</span>
+              <i data-lucide="external-link" class="w-3.5 h-3.5"></i>
+            </a>
+          </div>
+        </div>
+
+        <!-- Dual Price Display: Harga Jual (Beli Baru) & Harga Buyback (Jual Kembali) -->
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+          <div class="rounded-xl bg-stone-50 border border-stone-200/90 px-4 py-3 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Harga Jual Antam (Beli Baru)</div>
+              <div class="flex items-baseline gap-1.5 mt-0.5">
+                <span id="activeSellDisplay" class="text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">Rp 2.440.000</span>
+                <span class="text-xs text-slate-500">/gr</span>
+              </div>
+              <div id="sellDeltaNote" class="text-[11px] text-emerald-700 font-medium mt-0.5">+Rp 10.000 vs hari sebelumnya</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-white border border-stone-200 flex items-center justify-center text-slate-700 shrink-0">
+              <i data-lucide="shopping-bag" class="w-4 h-4"></i>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-amber-50/70 border border-amber-200 px-4 py-3 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-amber-900">Harga Buyback (Jual Kembali)</div>
+              <div class="flex items-baseline gap-1.5 mt-0.5">
+                <span id="activeBuybackDisplay" class="text-xl sm:text-2xl font-bold text-amber-950 tabular-nums">Rp 2.166.000</span>
+                <span class="text-xs text-amber-800">/gr</span>
+              </div>
+              <div id="buybackDeltaNote" class="text-[11px] text-emerald-700 font-medium mt-0.5">+Rp 17.000 · Acuan nilai portofolio</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-amber-100 border border-amber-200 flex items-center justify-center text-amber-800 shrink-0">
+              <i data-lucide="trending-up" class="w-4 h-4"></i>
+            </div>
+          </div>
+
+          <div class="rounded-xl bg-stone-50 border border-stone-200/90 px-4 py-3 flex items-center justify-between gap-3">
+            <div>
+              <div class="text-[11px] font-semibold uppercase tracking-wide text-slate-500">Spread Jual – Buyback</div>
+              <div class="flex items-baseline gap-1.5 mt-0.5">
+                <span id="spreadAmountDisplay" class="text-xl sm:text-2xl font-bold text-slate-800 tabular-nums">Rp 274.000</span>
+                <span class="text-xs text-slate-500">/gr</span>
+              </div>
+              <div id="spreadPctDisplay" class="text-[11px] text-slate-500 font-medium mt-0.5">Selisih 11,23% dari harga jual</div>
+            </div>
+            <div class="w-10 h-10 rounded-xl bg-white border border-stone-200 flex items-center justify-center text-slate-600 shrink-0">
+              <i data-lucide="arrow-left-right" class="w-4 h-4"></i>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Manual Input & PPh 22 Row -->
+      <div class="mt-4 pt-3.5 border-t border-stone-100 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-3 items-end">
+        <div>
+          <label for="inputManualBuyback" class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Ubah Harga Buyback Manual (Rp/gr)</label>
+          <div class="flex gap-1.5">
+            <input type="number" id="inputManualBuyback" min="100000" step="1000" value="2166000" class="w-full px-3 py-1.5 text-sm font-medium rounded-lg border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500/40 focus:border-amber-600 tabular-nums" />
+            <button type="button" id="btnApplyManualPrice" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-amber-600 text-white hover:bg-amber-700 transition shrink-0">Terapkan</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="inputSpotSpread" class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Penyesuaian Spread Spot (%)</label>
+          <div class="flex items-center gap-2">
+            <input type="number" id="inputSpotSpread" min="-20" max="20" step="0.5" value="0" class="w-24 px-2.5 py-1.5 text-sm font-medium rounded-lg border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500/40 tabular-nums" />
+            <span class="text-xs text-slate-500">dipakai saat Sync Spot</span>
+          </div>
+        </div>
+
+        <div>
+          <label for="selectPphMode" class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Simulasi PPh 22 Buyback (PMK 48/2023)</label>
+          <select id="selectPphMode" class="w-full px-3 py-1.5 text-sm font-medium rounded-lg border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+            <option value="none">Tanpa Potongan PPh (Bruto 0%)</option>
+            <option value="npwp">NPWP — Potong 1,5% (&gt;Rp10jt)</option>
+            <option value="non_npwp">Non-NPWP — Potong 3% (&gt;Rp10jt)</option>
+          </select>
+        </div>
+
+        <div id="syncStatusBox" class="text-xs text-slate-500 bg-stone-50 border border-stone-200 rounded-lg px-3 py-2 leading-snug">
+          Data awal dimuat dari sheet <strong>Simulasi emas</strong> (33 transaksi, 539 gr).
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 1: DASHBOARD -->
+    <section id="view-dashboard" class="space-y-5">
+      <!-- KPI Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card-surface rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Gramasi</span>
+            <span class="p-2 rounded-lg bg-amber-50 text-amber-700"><i data-lucide="layers" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpiTotalGrams" class="mt-2 text-2xl sm:text-3xl font-bold text-slate-900 tabular-nums">539 gr</p>
+          <p id="kpiLotSummary" class="mt-1 text-xs text-slate-500">33 keping / transaksi</p>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Total Modal Beli</span>
+            <span class="p-2 rounded-lg bg-slate-100 text-slate-700"><i data-lucide="wallet" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpiTotalCost" class="mt-2 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">Rp 857.406.132</p>
+          <p id="kpiAvgCost" class="mt-1 text-xs text-slate-500 tabular-nums">Rata-rata: Rp 1.590.735 /gr</p>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Nilai Buyback Saat Ini</span>
+            <span class="p-2 rounded-lg bg-amber-50 text-amber-700"><i data-lucide="banknote" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpiTotalBuyback" class="mt-2 text-xl sm:text-2xl font-bold text-slate-900 tabular-nums">Rp 1.167.474.000</p>
+          <p id="kpiPphNote" class="mt-1 text-xs text-slate-500">Bruto sebelum PPh 22</p>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 sm:p-5">
+          <div class="flex items-center justify-between">
+            <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Keuntungan / Selisih</span>
+            <span id="kpiProfitIconWrap" class="p-2 rounded-lg bg-emerald-50 text-emerald-700"><i data-lucide="arrow-up-right" class="w-4 h-4"></i></span>
+          </div>
+          <p id="kpiTotalProfit" class="mt-2 text-xl sm:text-2xl font-bold text-emerald-700 tabular-nums">+Rp 310.067.868</p>
+          <p id="kpiRoiPct" class="mt-1 text-xs font-semibold text-emerald-700 tabular-nums">ROI +36,16%</p>
+          <p id="kpiRealizedNote" class="mt-1 text-[11px] text-slate-500 tabular-nums">Terjual: 0 gr (Realized Rp 0)</p>
+        </div>
+      </div>
+
+      <!-- Charts Grid -->
+      <div class="grid grid-cols-1 lg:grid-cols-3 gap-5">
+        <div class="card-surface rounded-2xl p-4 sm:p-5 lg:col-span-2">
+          <div class="flex items-center justify-between mb-3">
+            <div>
+              <h2 class="text-sm sm:text-base font-bold text-slate-900">Akumulasi Modal vs Nilai Buyback</h2>
+              <p class="text-xs text-slate-500">Pertumbuhan nilai kumulatif berdasarkan tanggal pembelian</p>
+            </div>
+            <span class="text-xs font-medium text-amber-700 bg-amber-50 px-2.5 py-1 rounded-full">Kronologis</span>
+          </div>
+          <div class="relative h-72">
+            <canvas id="growthChart"></canvas>
+          </div>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 sm:p-5">
+          <div class="mb-3">
+            <h2 class="text-sm sm:text-base font-bold text-slate-900">Komposisi per Sumber</h2>
+            <p class="text-xs text-slate-500">Distribusi gramasi berdasarkan toko / keterangan</p>
+          </div>
+          <div class="relative h-72">
+            <canvas id="sourceChart"></canvas>
+          </div>
+        </div>
+      </div>
+
+      <!-- Zakat Quick Banner -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 bg-gradient-to-r from-amber-50/70 via-white to-white border-amber-200/80">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-4">
+          <div class="flex items-start gap-3.5">
+            <div class="w-11 h-11 rounded-xl bg-amber-100 text-amber-800 flex items-center justify-center shrink-0">
+              <i data-lucide="scale" class="w-5 h-5"></i>
+            </div>
+            <div>
+              <div class="flex flex-wrap items-center gap-2">
+                <h2 class="text-sm sm:text-base font-bold text-slate-900">Ringkasan Kewajiban Zakat Emas</h2>
+                <span id="dashZakatBadge" class="text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800">Wajib Zakat</span>
+              </div>
+              <p id="dashZakatDesc" class="text-xs sm:text-sm text-slate-600 mt-1">
+                Memuat perhitungan zakat emas berdasarkan nisab 85 gram dan haul 1 tahun...
+              </p>
+            </div>
+          </div>
+          <div class="flex items-center gap-4 shrink-0">
+            <div class="text-left md:text-right">
+              <div class="text-[11px] uppercase font-semibold text-slate-500">Estimasi Zakat (2,5%)</div>
+              <div id="dashZakatAmount" class="text-xl font-bold text-amber-800 tabular-nums">Rp 0</div>
+              <div id="dashZakatGrams" class="text-xs text-slate-500 tabular-nums">0 gr emas</div>
+            </div>
+            <button type="button" id="btnGoZakat" class="px-4 py-2.5 rounded-xl text-xs font-semibold bg-slate-900 text-white hover:bg-slate-800 transition whitespace-nowrap">
+              Rincian Zakat
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 2: PORTFOLIO TABLE -->
+    <section id="view-portfolio" class="hidden space-y-4">
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col md:flex-row md:items-center justify-between gap-3">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Daftar Pembelian &amp; Kepemilikan Emas</h2>
+            <p class="text-xs text-slate-500">Kelola transaksi, filter berdasarkan sumber atau status haul, serta ekspor/impor CSV</p>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" id="btnAddPortfolio" class="gold-gradient text-white text-xs font-semibold px-3.5 py-2 rounded-xl hover:opacity-95 transition flex items-center gap-1.5">
+              <i data-lucide="plus" class="w-4 h-4"></i>
+              <span>Tambah Pembelian</span>
+            </button>
+            <label for="inputImportCsv" class="cursor-pointer px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-700 transition flex items-center gap-1.5">
+              <i data-lucide="upload" class="w-3.5 h-3.5"></i>
+              <span>Import CSV</span>
+            </label>
+            <input type="file" id="inputImportCsv" accept=".csv,text/csv" class="hidden" />
+            <button type="button" id="btnExportCsv" class="px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-700 transition flex items-center gap-1.5">
+              <i data-lucide="download" class="w-3.5 h-3.5"></i>
+              <span>Export CSV</span>
+            </button>
+            <button type="button" id="btnResetData" class="px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 transition flex items-center gap-1.5">
+              <i data-lucide="rotate-ccw" class="w-3.5 h-3.5"></i>
+              <span>Reset Sheet</span>
+            </button>
+          </div>
+        </div>
+
+        <!-- Filters -->
+        <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-5 gap-3">
+          <div class="relative">
+            <i data-lucide="search" class="w-4 h-4 text-slate-400 absolute left-3 top-1/2 -translate-y-1/2"></i>
+            <input type="text" id="filterSearch" placeholder="Cari keterangan / tanggal..." class="w-full pl-9 pr-3 py-2 text-sm rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+          </div>
+          <select id="filterStatus" class="px-3 py-2 text-sm rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+            <option value="all">Semua Status (Aktif &amp; Terjual)</option>
+            <option value="active">Aktif Dimiliki</option>
+            <option value="sold">Sudah Terjual</option>
+          </select>
+          <select id="filterSource" class="px-3 py-2 text-sm rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+            <option value="all">Semua Sumber / Toko</option>
+          </select>
+          <select id="filterHaul" class="px-3 py-2 text-sm rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+            <option value="all">Semua Status Haul</option>
+            <option value="met">Sudah Haul (≥ 1 Tahun)</option>
+            <option value="pending">Belum Haul (&lt; 1 Tahun)</option>
+          </select>
+          <select id="sortPortfolio" class="px-3 py-2 text-sm rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+            <option value="date_desc">Urut: Tanggal Terbaru</option>
+            <option value="date_asc">Urut: Tanggal Terlama</option>
+            <option value="grams_desc">Urut: Gramasi Terbesar</option>
+            <option value="profit_desc">Urut: Profit Tertinggi</option>
+            <option value="profit_asc">Urut: Profit Terendah</option>
+          </select>
+        </div>
+
+        <!-- Table -->
+        <div class="overflow-x-auto -mx-4 sm:mx-0">
+          <table class="w-full text-left border-collapse min-w-[780px]">
+            <thead>
+              <tr class="border-y border-stone-200 bg-stone-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-3">Tanggal</th>
+                <th class="py-3 px-3 text-right">Gramasi</th>
+                <th class="py-3 px-3 text-right">Harga Beli</th>
+                <th class="py-3 px-3 text-right">Buyback Saat Ini</th>
+                <th class="py-3 px-3 text-right">Selisih / ROI</th>
+                <th class="py-3 px-3">Status Haul</th>
+                <th class="py-3 px-3">Keterangan</th>
+                <th class="py-3 px-3 text-right">Aksi</th>
+              </tr>
+            </thead>
+            <tbody id="portfolioTableBody" class="divide-y divide-stone-100 text-sm"></tbody>
+            <tfoot id="portfolioTableFoot" class="border-t-2 border-stone-200 bg-stone-50 font-semibold text-sm"></tfoot>
+          </table>
+        </div>
+      </div>
+    </section>
+
+    <!-- VIEW 3: ZAKAT CALCULATOR -->
+    <section id="view-zakat" class="hidden space-y-5">
+      <!-- Zakat Settings Card -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5 space-y-4">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2">
+          <div>
+            <h2 class="text-base sm:text-lg font-bold text-slate-900">Kalkulator Zakat Emas</h2>
+            <p class="text-xs text-slate-500">Nisab 85 gram emas murni · Kadar zakat 2,5% · Mengacu pada harga buyback aktif</p>
+          </div>
+          <span id="zakatStatusPill" class="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800 self-start sm:self-auto">
+            Wajib Zakat
+          </span>
+        </div>
+
+        <div class="grid grid-cols-1 sm:grid-cols-3 gap-3.5 pt-2">
+          <div>
+            <label for="zakatRefDate" class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Tanggal Perhitungan Zakat</label>
+            <input type="date" id="zakatRefDate" value="2026-12-24" class="w-full px-3 py-2 text-sm font-medium rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+          </div>
+
+          <div>
+            <label for="zakatHaulCalendar" class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Dasar Tahun Haul</label>
+            <select id="zakatHaulCalendar" class="w-full px-3 py-2 text-sm font-medium rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+              <option value="hijri">Tahun Hijriah (354 hari — Standar Fiqih)</option>
+              <option value="gregorian">Tahun Masehi (365 hari)</option>
+            </select>
+          </div>
+
+          <div>
+            <label for="zakatMethod" class="block text-[11px] font-semibold uppercase tracking-wide text-slate-500 mb-1">Metode Perhitungan</label>
+            <select id="zakatMethod" class="w-full px-3 py-2 text-sm font-medium rounded-xl border border-stone-300 bg-white focus:outline-none focus:ring-2 focus:ring-amber-500/40">
+              <option value="per_lot">Per-Lot (Hanya lot yang sudah ≥ 1 tahun)</option>
+              <option value="portfolio">Total Portofolio (Haul serentak ≥ 85 gr)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Riwayat Pembayaran Zakat & Auto-Reset Haul Tahunan -->
+        <div class="bg-emerald-50/70 rounded-xl p-3.5 border border-emerald-200 space-y-3">
+          <div class="flex flex-col lg:flex-row lg:items-center justify-between gap-3">
+            <div class="flex items-start gap-2.5">
+              <div class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-700 flex items-center justify-center shrink-0 mt-0.5">
+                <i data-lucide="calendar-check-2" class="w-4 h-4"></i>
+              </div>
+              <div>
+                <div class="flex flex-wrap items-center gap-2">
+                  <span class="text-xs font-bold text-emerald-900">Auto-Reset Haul Tahunan Aktif</span>
+                  <span id="zakatNextResetBadge" class="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-semibold bg-white text-emerald-800 border border-emerald-200">Haul berikut: 4 Jun 2027</span>
+                </div>
+                <p id="zakatPaidSummaryText" class="text-xs text-emerald-800 mt-0.5">Pembelian s/d 23 Apr 2025 (438 gr · 19 lot) lunas per 15 Jun 2026 dan otomatis reset saat haul berikutnya tiba.</p>
+              </div>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 shrink-0">
+              <div class="flex items-center gap-1.5">
+                <label for="zakatPaidUntilInput" class="text-[11px] font-semibold text-emerald-900">Tgl Beli s/d:</label>
+                <input type="date" id="zakatPaidUntilInput" value="2025-04-23" class="px-2 py-1 text-xs font-medium rounded-lg border border-emerald-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+              </div>
+              <div class="flex items-center gap-1.5">
+                <label for="zakatLastPayDateInput" class="text-[11px] font-semibold text-emerald-900">Tgl Bayar:</label>
+                <input type="date" id="zakatLastPayDateInput" value="2026-06-15" class="px-2 py-1 text-xs font-medium rounded-lg border border-emerald-300 bg-white focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+              </div>
+              <button type="button" id="btnMarkPaidUntil" class="px-3 py-1.5 rounded-lg text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white transition">Catat Lunas</button>
+              <button type="button" id="btnResetZakatPaid" class="px-2.5 py-1.5 rounded-lg text-xs font-semibold bg-white hover:bg-emerald-100 text-emerald-800 border border-emerald-300 transition">Reset Siklus</button>
+            </div>
+          </div>
+          <div id="zakatUpcomingAlert" class="hidden rounded-lg bg-amber-50 border border-amber-200 px-3 py-2 text-xs text-amber-900 flex items-center gap-2"></div>
+        </div>
+
+        <!-- Nisab Progress Bar -->
+        <div class="bg-stone-50 rounded-xl p-3.5 border border-stone-200">
+          <div class="flex items-center justify-between text-xs font-semibold mb-1.5">
+            <span class="text-slate-700">Progres terhadap Nisab (85 gram)</span>
+            <span id="nisabProgressText" class="text-amber-800 tabular-nums">539 / 85 gr (634%)</span>
+          </div>
+          <div class="w-full h-2.5 bg-stone-200 rounded-full overflow-hidden">
+            <div id="nisabProgressBar" class="h-full gold-gradient rounded-full transition-all duration-300" style="width: 100%"></div>
+          </div>
+          <p id="nisabHelperNote" class="text-[11px] text-slate-500 mt-1.5"></p>
+        </div>
+      </div>
+
+      <!-- Zakat KPI Grid -->
+      <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4">
+        <div class="card-surface rounded-2xl p-4 sm:p-5">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Sisa Kena Zakat</span>
+          <p id="zakatEligibleGrams" class="mt-2 text-2xl font-bold text-slate-900 tabular-nums">0 gr</p>
+          <p id="zakatEligibleSub" class="mt-1 text-xs text-slate-500">belum dibayar &amp; sudah haul</p>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 sm:p-5">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Sudah Lunas Zakat</span>
+          <p id="zakatPaidGramsKpi" class="mt-2 text-2xl font-bold text-emerald-700 tabular-nums">438 gr</p>
+          <p id="zakatPaidCountKpi" class="mt-1 text-xs text-slate-500">19 lot sudah dibayar</p>
+          <p id="zakatEligibleValue" class="hidden">Rp 0</p>
+          <p id="zakatPriceBasis" class="hidden"></p>
+        </div>
+
+        <div class="rounded-2xl p-4 sm:p-5 gold-gradient text-white shadow-sm">
+          <span class="text-xs font-semibold uppercase tracking-wide text-amber-100">Sisa Zakat Dibayar (2,5%)</span>
+          <p id="zakatDueRp" class="mt-2 text-xl sm:text-2xl font-bold tabular-nums">Rp 0</p>
+          <p id="zakatDueGrams" class="mt-1 text-xs text-amber-100 tabular-nums">Setara 0,000 gr emas</p>
+        </div>
+
+        <div class="card-surface rounded-2xl p-4 sm:p-5">
+          <span class="text-xs font-semibold uppercase tracking-wide text-slate-500">Belum Memenuhi Haul</span>
+          <p id="zakatPendingGrams" class="mt-2 text-2xl font-bold text-amber-700 tabular-nums">0 gr</p>
+          <p id="zakatPendingCount" class="mt-1 text-xs text-slate-500">0 lot menunggu jatuh tempo</p>
+        </div>
+      </div>
+
+      <!-- Lot-by-Lot Haul Table -->
+      <div class="card-surface rounded-2xl p-4 sm:p-5">
+        <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-2 mb-4">
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-slate-900">Rincian Status Haul &amp; Zakat per Lot</h3>
+            <p class="text-xs text-slate-500">Menampilkan usia kepemilikan setiap keping/lot dan jadwal jatuh tempo haul berikutnya</p>
+          </div>
+          <span id="zakatHaulBadgeInfo" class="text-xs font-medium text-slate-600 bg-stone-100 px-2.5 py-1 rounded-lg">1 Tahun Hijriah = 354 hari</span>
+        </div>
+
+        <div class="overflow-x-auto -mx-4 sm:mx-0">
+          <table class="w-full text-left border-collapse min-w-[760px]">
+            <thead>
+              <tr class="border-y border-stone-200 bg-stone-50/80 text-[11px] font-semibold uppercase tracking-wider text-slate-500">
+                <th class="py-3 px-3">Tanggal Beli</th>
+                <th class="py-3 px-3">Keterangan</th>
+                <th class="py-3 px-3 text-right">Gramasi</th>
+                <th class="py-3 px-3">Usia Kepemilikan</th>
+                <th class="py-3 px-3">Jatuh Tempo Haul</th>
+                <th class="py-3 px-3">Status Haul</th>
+                <th class="py-3 px-3">Pembayaran</th>
+                <th class="py-3 px-3 text-right">Sisa Zakat (2,5%)</th>
+              </tr>
+            </thead>
+            <tbody id="zakatTableBody" class="divide-y divide-stone-100 text-sm"></tbody>
+          </table>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Add / Edit Modal -->
+  <div id="txModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+        <h3 id="txModalTitle" class="text-base font-bold text-slate-900">Tambah Pembelian Emas</h3>
+        <button type="button" id="btnCloseTxModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-stone-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="txForm" class="p-5 space-y-4">
+        <input type="hidden" id="txId" value="" />
+
+        <div>
+          <label for="txGrams" class="block text-xs font-semibold text-slate-700 mb-1">Gramasi Emas (gram)</label>
+          <input type="number" id="txGrams" step="0.01" min="0.01" required placeholder="Contoh: 10" class="w-full px-3 py-2 text-sm rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500/40 tabular-nums" />
+          <div class="flex flex-wrap gap-1.5 mt-2">
+            <button type="button" data-gram="1" class="gram-chip px-2.5 py-1 text-xs font-medium rounded-lg bg-stone-100 hover:bg-amber-100 hover:text-amber-800 transition">1 gr</button>
+            <button type="button" data-gram="2" class="gram-chip px-2.5 py-1 text-xs font-medium rounded-lg bg-stone-100 hover:bg-amber-100 hover:text-amber-800 transition">2 gr</button>
+            <button type="button" data-gram="5" class="gram-chip px-2.5 py-1 text-xs font-medium rounded-lg bg-stone-100 hover:bg-amber-100 hover:text-amber-800 transition">5 gr</button>
+            <button type="button" data-gram="10" class="gram-chip px-2.5 py-1 text-xs font-medium rounded-lg bg-stone-100 hover:bg-amber-100 hover:text-amber-800 transition">10 gr</button>
+            <button type="button" data-gram="25" class="gram-chip px-2.5 py-1 text-xs font-medium rounded-lg bg-stone-100 hover:bg-amber-100 hover:text-amber-800 transition">25 gr</button>
+            <button type="button" data-gram="50" class="gram-chip px-2.5 py-1 text-xs font-medium rounded-lg bg-stone-100 hover:bg-amber-100 hover:text-amber-800 transition">50 gr</button>
+            <button type="button" data-gram="100" class="gram-chip px-2.5 py-1 text-xs font-medium rounded-lg bg-stone-100 hover:bg-amber-100 hover:text-amber-800 transition">100 gr</button>
+          </div>
+        </div>
+
+        <div>
+          <label for="txDate" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Pembelian</label>
+          <input type="date" id="txDate" required class="w-full px-3 py-2 text-sm rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+        </div>
+
+        <div>
+          <label for="txBuyPrice" class="block text-xs font-semibold text-slate-700 mb-1">Total Harga Pembelian (Rp)</label>
+          <input type="number" id="txBuyPrice" step="1" min="0" required placeholder="Isi 0 jika hadiah / suvenir" class="w-full px-3 py-2 text-sm rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500/40 tabular-nums" />
+          <p id="txUnitPricePreview" class="text-[11px] text-slate-500 mt-1 tabular-nums">Harga per gram: Rp 0</p>
+        </div>
+
+        <div>
+          <label for="txSource" class="block text-xs font-semibold text-slate-700 mb-1">Keterangan / Tempat Beli</label>
+          <input type="text" id="txSource" list="sourceSuggestions" required placeholder="Contoh: Brankas LM, Aneka Logam, Antam" class="w-full px-3 py-2 text-sm rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-amber-500/40" />
+          <datalist id="sourceSuggestions">
+            <option value="Brankas LM"></option>
+            <option value="Aneka Logam"></option>
+            <option value="Antam"></option>
+            <option value="Toko Matahari"></option>
+            <option value="Galeri 24"></option>
+            <option value="Hadiah"></option>
+          </datalist>
+        </div>
+
+        <div class="pt-2 flex items-center justify-end gap-2">
+          <button type="button" id="btnCancelTxModal" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-700 transition">Batal</button>
+          <button type="submit" class="gold-gradient px-5 py-2 rounded-xl text-xs font-semibold text-white hover:opacity-95 transition">Simpan Data</button>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Sell / Update Penjualan Emas Modal -->
+  <div id="sellModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+        <div>
+          <h3 id="sellModalTitle" class="text-base font-bold text-slate-900">Catat Penjualan Emas</h3>
+          <p id="sellLotSubtitle" class="text-xs text-slate-500 mt-0.5"></p>
+        </div>
+        <button type="button" id="btnCloseSellModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-stone-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <form id="sellForm" class="p-5 space-y-4">
+        <input type="hidden" id="sellItemId" value="" />
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="sellGrams" class="text-xs font-semibold text-slate-700">Gramasi Dijual (gram)</label>
+            <span id="sellMaxHint" class="text-[11px] text-slate-500"></span>
+          </div>
+          <input type="number" id="sellGrams" step="0.01" min="0.01" required class="w-full px-3 py-2 text-sm rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 tabular-nums" />
+          <p id="sellSplitNote" class="text-[11px] text-amber-700 mt-1 hidden"></p>
+        </div>
+
+        <div>
+          <label for="sellDate" class="block text-xs font-semibold text-slate-700 mb-1">Tanggal Penjualan</label>
+          <input type="date" id="sellDate" required class="w-full px-3 py-2 text-sm rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+        </div>
+
+        <div>
+          <div class="flex items-center justify-between mb-1">
+            <label for="sellPrice" class="text-xs font-semibold text-slate-700">Total Harga Jual Diterima (Rp)</label>
+            <button type="button" id="btnFillActiveBuyback" class="text-[11px] font-semibold text-amber-700 hover:underline">Isi sesuai buyback aktif</button>
+          </div>
+          <input type="number" id="sellPrice" step="1" min="0" required class="w-full px-3 py-2 text-sm rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40 tabular-nums" />
+          <div id="sellProfitPreview" class="mt-2 rounded-xl bg-stone-50 border border-stone-200 px-3 py-2 text-xs text-slate-600 tabular-nums"></div>
+        </div>
+
+        <div>
+          <label for="sellBuyer" class="block text-xs font-semibold text-slate-700 mb-1">Tempat Jual / Keterangan</label>
+          <input type="text" id="sellBuyer" list="buyerSuggestions" required placeholder="Contoh: Antam, Aneka Logam, Brankas LM" class="w-full px-3 py-2 text-sm rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+          <datalist id="buyerSuggestions">
+            <option value="Antam"></option>
+            <option value="Aneka Logam"></option>
+            <option value="Brankas LM"></option>
+            <option value="Galeri 24"></option>
+            <option value="Toko Emas"></option>
+          </datalist>
+        </div>
+
+        <div class="pt-2 flex items-center justify-between gap-2">
+          <button type="button" id="btnCancelSaleRevert" class="hidden px-3 py-2 rounded-xl text-xs font-semibold bg-rose-50 hover:bg-rose-100 text-rose-700 transition">Batal Jual (Aktifkan)</button>
+          <div class="flex items-center gap-2 ml-auto">
+            <button type="button" id="btnCancelSellModal" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-700 transition">Tutup</button>
+            <button type="submit" class="px-5 py-2 rounded-xl text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white transition">Simpan Penjualan</button>
+          </div>
+        </div>
+      </form>
+    </div>
+  </div>
+
+  <!-- Google Sheet Cloud Sync Modal -->
+  <div id="cloudModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 w-full max-w-md overflow-hidden">
+      <div class="px-5 py-4 border-b border-stone-100 flex items-center justify-between">
+        <div>
+          <h3 class="text-base font-bold text-slate-900">Sinkronisasi Google Sheet</h3>
+          <p class="text-xs text-slate-500 mt-0.5">Hubungkan ke Web App Google Apps Script Anda</p>
+        </div>
+        <button type="button" id="btnCloseCloudModal" class="p-1.5 rounded-lg text-slate-400 hover:text-slate-700 hover:bg-stone-100">
+          <i data-lucide="x" class="w-4 h-4"></i>
+        </button>
+      </div>
+
+      <div class="p-5 space-y-4">
+        <div>
+          <label for="cloudScriptUrl" class="block text-xs font-semibold text-slate-700 mb-1">URL Web App Apps Script</label>
+          <input type="url" id="cloudScriptUrl" placeholder="https://script.google.com/macros/s/.../exec" class="w-full px-3 py-2 text-xs rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+        </div>
+
+        <div>
+          <label for="cloudSecretToken" class="block text-xs font-semibold text-slate-700 mb-1">PIN / Token Keamanan (harus sama dengan di skrip)</label>
+          <input type="password" id="cloudSecretToken" placeholder="Contoh: emas2026" class="w-full px-3 py-2 text-xs rounded-xl border border-stone-300 focus:outline-none focus:ring-2 focus:ring-emerald-500/40" />
+        </div>
+
+        <label class="flex items-center gap-2 text-xs text-slate-700 cursor-pointer">
+          <input type="checkbox" id="cloudAutoSync" class="rounded border-stone-300 text-emerald-600 focus:ring-emerald-500" />
+          <span>Otomatis kirim ke Google Sheet setiap ada perubahan data</span>
+        </label>
+
+        <div id="cloudStatusMessage" class="rounded-xl bg-stone-50 border border-stone-200 px-3 py-2 text-xs text-slate-600">
+          Belum terhubung. Tempel URL Web App hasil deploy Apps Script untuk mulai sinkronisasi.
+        </div>
+
+        <div class="grid grid-cols-2 gap-2 pt-1">
+          <button type="button" id="btnCloudPull" class="px-3 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-800 transition flex items-center justify-center gap-1.5">
+            <i data-lucide="cloud-download" class="w-4 h-4"></i>
+            <span>Tarik dari Sheet</span>
+          </button>
+          <button type="button" id="btnCloudPush" class="px-3 py-2 rounded-xl text-xs font-semibold bg-emerald-700 hover:bg-emerald-800 text-white transition flex items-center justify-center gap-1.5">
+            <i data-lucide="cloud-upload" class="w-4 h-4"></i>
+            <span>Simpan ke Sheet</span>
+          </button>
+        </div>
+
+        <div class="flex justify-end pt-1 border-t border-stone-100">
+          <button type="button" id="btnSaveCloudConfig" class="px-4 py-2 rounded-xl text-xs font-semibold bg-slate-900 hover:bg-slate-800 text-white transition">Simpan Pengaturan</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Confirmation Modal (Delete / Reset) -->
+  <div id="confirmModal" class="fixed inset-0 z-50 hidden items-center justify-center bg-slate-900/50 backdrop-blur-xs p-4">
+    <div class="bg-white rounded-2xl shadow-xl border border-stone-200 w-full max-w-sm p-5 space-y-4">
+      <div class="flex items-start gap-3">
+        <div class="w-10 h-10 rounded-xl bg-rose-50 text-rose-600 flex items-center justify-center shrink-0">
+          <i data-lucide="alert-triangle" class="w-5 h-5"></i>
+        </div>
+        <div>
+          <h3 id="confirmTitle" class="text-sm font-bold text-slate-900">Konfirmasi</h3>
+          <p id="confirmMessage" class="text-xs text-slate-600 mt-1"></p>
+        </div>
+      </div>
+      <div class="flex justify-end gap-2">
+        <button type="button" id="btnConfirmCancel" class="px-4 py-2 rounded-xl text-xs font-semibold bg-stone-100 hover:bg-stone-200 text-slate-700">Batal</button>
+        <button type="button" id="btnConfirmOk" class="px-4 py-2 rounded-xl text-xs font-semibold bg-rose-600 hover:bg-rose-700 text-white">Ya, Lanjutkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Toast Container -->
+  <div id="toastContainer" class="fixed bottom-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
+
+  <script>
+    (function () {
+      'use strict';
+
+      const STORAGE_KEY = 'brankas_emas_portfolio_v3';
+      const SETTINGS_KEY = 'brankas_emas_settings_v3';
+      const TROY_OUNCE_GRAMS = 31.1034768;
+      const NISAB_GRAMS = 85;
+      const ZAKAT_RATE = 0.025;
+
+      // 33 transaksi asli dari Google Sheet "Simulasi emas" (Total: 539 gr, Modal: Rp 857.406.132)
+      const INITIAL_SHEET_DATA = [
+        { id: 'sh-01', grams: 5,   date: '2019-07-07', buyPrice: 0,           source: 'Hadiah JD.ID' },
+        { id: 'sh-02', grams: 25,  date: '2023-05-17', buyPrice: 23937000,    source: 'Antam' },
+        { id: 'sh-03', grams: 10,  date: '2023-05-17', buyPrice: 9625000,     source: 'Antam' },
+        { id: 'sh-04', grams: 25,  date: '2023-07-22', buyPrice: 25383333.33, source: 'Toko Matahari' },
+        { id: 'sh-05', grams: 50,  date: '2023-07-22', buyPrice: 50766666.67, source: 'Toko Matahari' },
+        { id: 'sh-06', grams: 10,  date: '2023-08-18', buyPrice: 10006666.67, source: 'Toko Matahari' },
+        { id: 'sh-07', grams: 10,  date: '2023-08-18', buyPrice: 10006666.67, source: 'Toko Matahari' },
+        { id: 'sh-08', grams: 10,  date: '2023-08-18', buyPrice: 10006666.67, source: 'Toko Matahari' },
+        { id: 'sh-09', grams: 100, date: '2024-08-03', buyPrice: 137432494.59,source: 'Aneka Logam' },
+        { id: 'sh-10', grams: 50,  date: '2024-08-03', buyPrice: 68716247.30, source: 'Aneka Logam' },
+        { id: 'sh-11', grams: 25,  date: '2024-08-03', buyPrice: 34358123.65, source: 'Aneka Logam' },
+        { id: 'sh-12', grams: 10,  date: '2024-08-03', buyPrice: 13743249.46, source: 'Aneka Logam' },
+        { id: 'sh-13', grams: 2,   date: '2024-08-17', buyPrice: 0,           source: 'Hadiah 17 Agustus' },
+        { id: 'sh-14', grams: 1,   date: '2024-09-12', buyPrice: 0,           source: 'Hadiah SR' },
+        { id: 'sh-15', grams: 5,   date: '2025-03-08', buyPrice: 8325000,     source: 'Aneka Logam' },
+        { id: 'sh-16', grams: 25,  date: '2025-03-08', buyPrice: 41350000,    source: 'Aneka Logam' },
+        { id: 'sh-17', grams: 25,  date: '2025-03-15', buyPrice: 42450000,    source: 'Aneka Logam' },
+        { id: 'sh-18', grams: 25,  date: '2025-04-22', buyPrice: 50911120,    source: 'Brankas LM' },
+        { id: 'sh-19', grams: 25,  date: '2025-04-23', buyPrice: 48328000,    source: 'Brankas LM' },
+        { id: 'sh-20', grams: 7,   date: '2025-12-29', buyPrice: 17766840,    source: 'Brankas LM' },
+        { id: 'sh-21', grams: 10,  date: '2025-12-30', buyPrice: 24431200,    source: 'Brankas LM' },
+        { id: 'sh-22', grams: 10,  date: '2026-01-06', buyPrice: 24911200,    source: 'Brankas LM' },
+        { id: 'sh-23', grams: 20,  date: '2026-02-26', buyPrice: 59622400,    source: 'Brankas LM' },
+        { id: 'sh-24', grams: 15,  date: '2026-03-06', buyPrice: 44491800,    source: 'Brankas LM' },
+        { id: 'sh-25', grams: 5,   date: '2026-03-22', buyPrice: 14175600,    source: 'Brankas LM' },
+        { id: 'sh-26', grams: 2,   date: '2026-04-03', buyPrice: 5598240,     source: 'Brankas LM' },
+        { id: 'sh-27', grams: 1,   date: '2026-03-22', buyPrice: 0,           source: 'Suvenir AR' },
+        { id: 'sh-28', grams: 5,   date: '2026-05-28', buyPrice: 13480600,    source: 'Brankas LM' },
+        { id: 'sh-29', grams: 5,   date: '2026-06-04', buyPrice: 13505600,    source: 'Brankas LM' },
+        { id: 'sh-30', grams: 5,   date: '2026-06-06', buyPrice: 13406000,    source: 'Aneka Logam' },
+        { id: 'sh-31', grams: 5,   date: '2026-07-13', buyPrice: 12910207,    source: 'Aneka Logam' },
+        { id: 'sh-32', grams: 1,   date: '2026-06-22', buyPrice: 2610120,     source: 'Brankas LM' },
+        { id: 'sh-33', grams: 10,  date: '2026-10-03', buyPrice: 25150090,    source: 'Brankas LM' }
+      ].map(item => Object.assign({}, item, { lastZakatPaidDate: item.date <= '2025-04-23' ? '2026-06-15' : null }));
+
+      const DEFAULT_SETTINGS = {
+        sellPrice: 2440000,
+        buybackPrice: 2166000,
+        sellDeltaNote: '+Rp 10.000 vs hari sebelumnya',
+        buybackDeltaNote: '+Rp 17.000 · Acuan nilai portofolio',
+        priceSourceLabel: 'Antam Resmi · 24 Des 2026',
+        liveMeta: '',
+        spotSpreadPct: 0,
+        pphMode: 'none',
+        zakatRefDate: '2026-12-24',
+        zakatHaulCalendar: 'hijri',
+        zakatMethod: 'per_lot',
+        zakatPaidUntilDate: '2025-04-23',
+        zakatLastPayDate: '2026-06-15',
+        cloudScriptUrl: '',
+        cloudSecretToken: '',
+        cloudAutoSync: false
+      };
+
+      const state = {
+        items: [],
+        settings: Object.assign({}, DEFAULT_SETTINGS),
+        activeTab: 'dashboard',
+        filters: { search: '', status: 'all', source: 'all', haul: 'all', sort: 'date_desc' },
+        pendingConfirmAction: null,
+        charts: { growth: null, source: null }
+      };
+
+      // Persistence helpers
+      function loadState() {
+        try {
+          const savedItems = localStorage.getItem(STORAGE_KEY);
+          if (savedItems) {
+            const parsed = JSON.parse(savedItems);
+            if (Array.isArray(parsed) && parsed.length > 0) {
+              state.items = parsed;
+            } else {
+              state.items = INITIAL_SHEET_DATA.map(x => Object.assign({}, x));
+            }
+          } else {
+            state.items = INITIAL_SHEET_DATA.map(x => Object.assign({}, x));
+          }
+          const savedSettings = localStorage.getItem(SETTINGS_KEY);
+          if (savedSettings) {
+            state.settings = Object.assign({}, DEFAULT_SETTINGS, JSON.parse(savedSettings));
+          }
+        } catch (e) {
+          state.items = INITIAL_SHEET_DATA.map(x => Object.assign({}, x));
+          state.settings = Object.assign({}, DEFAULT_SETTINGS);
+        }
+      }
+
+      let autoSyncTimer = null;
+
+      function saveState(skipCloudAuto) {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state.items));
+          localStorage.setItem(SETTINGS_KEY, JSON.stringify(state.settings));
+        } catch (e) {
+          // Ignore storage errors in restricted environments
+        }
+        if (!skipCloudAuto && state.settings.cloudAutoSync && state.settings.cloudScriptUrl) {
+          clearTimeout(autoSyncTimer);
+          autoSyncTimer = setTimeout(() => {
+            pushToGoogleSheet(true);
+          }, 900);
+        }
+      }
+
+      async function pushToGoogleSheet(silent) {
+        const url = (state.settings.cloudScriptUrl || '').trim();
+        const token = (state.settings.cloudSecretToken || '').trim();
+        const statusEl = document.getElementById('cloudStatusMessage');
+        if (!url || !url.startsWith('https://')) {
+          if (!silent) showToast('Masukkan URL Web App Apps Script (https://...) terlebih dahulu.', 'error');
+          return;
+        }
+        if (statusEl) statusEl.textContent = 'Mengirim data ke Google Sheet...';
+        try {
+          const payload = {
+            token,
+            items: state.items,
+            settings: {
+              buybackPrice: state.settings.buybackPrice,
+              sellPrice: state.settings.sellPrice,
+              zakatHaulCalendar: state.settings.zakatHaulCalendar,
+              zakatMethod: state.settings.zakatMethod,
+              zakatPaidUntilDate: state.settings.zakatPaidUntilDate,
+              zakatLastPayDate: state.settings.zakatLastPayDate
+            }
+          };
+          const res = await fetch(url, {
+            method: 'POST',
+            headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+            body: JSON.stringify(payload)
+          });
+          const data = await res.json();
+          if (!data || !data.ok) {
+            throw new Error((data && data.error) || 'Respons tidak valid dari Apps Script');
+          }
+          const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          if (statusEl) statusEl.innerHTML = '<span class="text-emerald-700 font-semibold">Tersimpan ke Google Sheet</span> pukul ' + nowStr + ' (' + state.items.length + ' transaksi).';
+          document.getElementById('cloudSyncBtnLabel').textContent = 'Sheet Aktif';
+          if (!silent) showToast('Data berhasil disimpan ke Google Sheet.');
+        } catch (err) {
+          if (statusEl) statusEl.innerHTML = '<span class="text-rose-600 font-semibold">Gagal kirim ke Sheet:</span> ' + escapeHtml(err.message || 'cek URL/akses deploy');
+          if (!silent) showToast('Gagal menyimpan ke Google Sheet.', 'error');
+        }
+      }
+
+      async function pullFromGoogleSheet() {
+        const url = (state.settings.cloudScriptUrl || '').trim();
+        const token = (state.settings.cloudSecretToken || '').trim();
+        const statusEl = document.getElementById('cloudStatusMessage');
+        if (!url || !url.startsWith('https://')) {
+          showToast('Masukkan URL Web App Apps Script (https://...) terlebih dahulu.', 'error');
+          return;
+        }
+        if (statusEl) statusEl.textContent = 'Mengambil data terbaru dari Google Sheet...';
+        try {
+          const sep = url.includes('?') ? '&' : '?';
+          const reqUrl = token ? url + sep + 'token=' + encodeURIComponent(token) : url;
+          const res = await fetch(reqUrl);
+          const data = await res.json();
+          if (!data || !data.ok || !Array.isArray(data.items)) {
+            throw new Error((data && data.error) || 'Format data Sheet tidak valid');
+          }
+          if (data.items.length > 0) {
+            state.items = data.items;
+          }
+          if (data.settings && typeof data.settings === 'object') {
+            state.settings = Object.assign({}, state.settings, data.settings);
+          }
+          saveState(true);
+          renderAll();
+          const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          if (statusEl) statusEl.innerHTML = '<span class="text-emerald-700 font-semibold">Berhasil dimuat dari Sheet</span> pukul ' + nowStr + ' (' + state.items.length + ' transaksi).';
+          document.getElementById('cloudSyncBtnLabel').textContent = 'Sheet Aktif';
+          showToast('Data berhasil dimuat dari Google Sheet (' + state.items.length + ' transaksi).');
+        } catch (err) {
+          if (statusEl) statusEl.innerHTML = '<span class="text-rose-600 font-semibold">Gagal tarik dari Sheet:</span> ' + escapeHtml(err.message || 'cek URL/akses deploy');
+          showToast('Gagal mengambil data dari Google Sheet.', 'error');
+        }
+      }
+
+      // Formatting helpers
+      function formatRp(num) {
+        const val = Number.isFinite(num) ? Math.round(num) : 0;
+        const sign = val < 0 ? '-' : '';
+        return sign + 'Rp ' + Math.abs(val).toLocaleString('id-ID');
+      }
+
+      function formatSignedRp(num) {
+        const val = Number.isFinite(num) ? Math.round(num) : 0;
+        if (val > 0) return '+Rp ' + val.toLocaleString('id-ID');
+        if (val < 0) return '-Rp ' + Math.abs(val).toLocaleString('id-ID');
+        return 'Rp 0';
+      }
+
+      function formatGrams(num, decimals) {
+        const val = Number.isFinite(num) ? num : 0;
+        if (typeof decimals === 'number') {
+          return val.toLocaleString('id-ID', { minimumFractionDigits: decimals, maximumFractionDigits: decimals });
+        }
+        return Number.isInteger(val)
+          ? val.toLocaleString('id-ID')
+          : val.toLocaleString('id-ID', { minimumFractionDigits: 1, maximumFractionDigits: 2 });
+      }
+
+      function formatDateId(isoStr) {
+        if (!isoStr) return '-';
+        const parts = isoStr.split('-');
+        if (parts.length !== 3) return isoStr;
+        const months = ['Jan', 'Feb', 'Mar', 'Apr', 'Mei', 'Jun', 'Jul', 'Agu', 'Sep', 'Okt', 'Nov', 'Des'];
+        const mIdx = parseInt(parts[1], 10) - 1;
+        return parseInt(parts[2], 10) + ' ' + (months[mIdx] || parts[1]) + ' ' + parts[0];
+      }
+
+      function parseIsoToUtcMs(isoStr) {
+        const parts = (isoStr || '').split('-').map(Number);
+        if (parts.length !== 3 || parts.some(isNaN)) return Date.now();
+        return Date.UTC(parts[0], parts[1] - 1, parts[2]);
+      }
+
+      function addDaysIso(isoStr, days) {
+        const ms = parseIsoToUtcMs(isoStr) + days * 86400000;
+        const d = new Date(ms);
+        const y = d.getUTCFullYear();
+        const m = String(d.getUTCMonth() + 1).padStart(2, '0');
+        const day = String(d.getUTCDate()).padStart(2, '0');
+        return y + '-' + m + '-' + day;
+      }
+
+      function formatAge(days) {
+        if (days < 0) return 'Belum dibeli';
+        if (days < 30) return days + ' hari';
+        const years = Math.floor(days / 365);
+        const remAfterYears = days % 365;
+        const months = Math.floor(remAfterYears / 30);
+        const remDays = remAfterYears % 30;
+        if (years > 0) {
+          return years + ' thn ' + (months > 0 ? months + ' bln' : '');
+        }
+        return months + ' bln ' + (remDays > 0 ? remDays + ' hr' : '');
+      }
+
+      function getPphRate() {
+        if (state.settings.pphMode === 'npwp') return 0.015;
+        if (state.settings.pphMode === 'non_npwp') return 0.03;
+        return 0;
+      }
+
+      function computeItemMetrics(item) {
+        const isSold = Boolean(item.sold && item.sold.date);
+        const buybackUnit = state.settings.buybackPrice;
+        const grossBuyback = isSold ? Number(item.sold.sellPrice || 0) : item.grams * buybackUnit;
+        const pphRate = getPphRate();
+        const pphAmount = (!isSold && pphRate > 0 && grossBuyback > 10000000) ? grossBuyback * pphRate : 0;
+        const netBuyback = grossBuyback - pphAmount;
+        const profit = netBuyback - item.buyPrice;
+        const roiPct = item.buyPrice > 0 ? (profit / item.buyPrice) * 100 : null;
+        const buyUnitPrice = item.grams > 0 ? item.buyPrice / item.grams : 0;
+
+        const haulDays = state.settings.zakatHaulCalendar === 'hijri' ? 354 : 365;
+        const refMs = parseIsoToUtcMs(state.settings.zakatRefDate);
+        const itemMs = parseIsoToUtcMs(item.date);
+        const ageDays = Math.floor((refMs - itemMs) / 86400000);
+        const initialHaulMet = ageDays >= haulDays;
+
+        const lastPaid = item.lastZakatPaidDate || null;
+        let isPaidActive = false;
+        let isAutoResetDue = false;
+        let isUpcomingHaul = false;
+        let remainingDays = Math.max(0, haulDays - ageDays);
+        let haulDueDate = addDaysIso(item.date, haulDays);
+
+        if (lastPaid) {
+          const paidMs = parseIsoToUtcMs(lastPaid);
+          const daysSincePay = Math.floor((refMs - paidMs) / 86400000);
+          haulDueDate = addDaysIso(lastPaid, haulDays);
+          if (daysSincePay >= haulDays) {
+            // Auto-reset: sudah genap 1 tahun sejak pembayaran terakhir
+            isPaidActive = false;
+            isAutoResetDue = true;
+            remainingDays = 0;
+          } else {
+            isPaidActive = true;
+            remainingDays = Math.max(0, haulDays - daysSincePay);
+            isUpcomingHaul = remainingDays <= 30;
+          }
+        } else {
+          isUpcomingHaul = !initialHaulMet && remainingDays <= 30 && remainingDays > 0;
+        }
+
+        const isHaulMet = initialHaulMet || isAutoResetDue;
+
+        return {
+          isSold,
+          grossBuyback,
+          pphAmount,
+          netBuyback,
+          profit,
+          roiPct,
+          buyUnitPrice,
+          ageDays,
+          isHaulMet,
+          isPaidActive,
+          isAutoResetDue,
+          isUpcomingHaul,
+          remainingDays,
+          haulDueDate
+        };
+      }
+
+      function computePortfolioSummary() {
+        let totalGrams = 0;
+        let totalCost = 0;
+        let totalGrossBuyback = 0;
+        let totalPph = 0;
+        let totalNetBuyback = 0;
+        let paidGrams = 0;
+        let activeCount = 0;
+        let soldGrams = 0;
+        let soldCount = 0;
+        let soldProceeds = 0;
+        let soldCost = 0;
+        let haulMetGrams = 0;
+        let haulPendingGrams = 0;
+        let haulPendingCount = 0;
+        let zakatPaidGrams = 0;
+        let zakatPaidCount = 0;
+        let unpaidHaulMetGrams = 0;
+        let unpaidTotalGrams = 0;
+        let upcomingHaulGrams = 0;
+        let upcomingHaulCount = 0;
+        let autoResetCount = 0;
+        let earliestPaidNextHaul = null;
+
+        const enriched = state.items.map(item => {
+          const m = computeItemMetrics(item);
+          const isPaid = !m.isSold && m.isPaidActive;
+          if (m.isSold) {
+            soldGrams += item.grams;
+            soldCount += 1;
+            soldProceeds += m.netBuyback;
+            soldCost += item.buyPrice;
+          } else {
+            activeCount += 1;
+            totalGrams += item.grams;
+            totalCost += item.buyPrice;
+            totalGrossBuyback += m.grossBuyback;
+            totalPph += m.pphAmount;
+            totalNetBuyback += m.netBuyback;
+            if (item.buyPrice > 0) paidGrams += item.grams;
+            if (isPaid) {
+              zakatPaidGrams += item.grams;
+              zakatPaidCount += 1;
+              if (!earliestPaidNextHaul || m.haulDueDate < earliestPaidNextHaul) {
+                earliestPaidNextHaul = m.haulDueDate;
+              }
+            } else {
+              unpaidTotalGrams += item.grams;
+            }
+            if (m.isUpcomingHaul) {
+              upcomingHaulGrams += item.grams;
+              upcomingHaulCount += 1;
+            }
+            if (m.isAutoResetDue) {
+              autoResetCount += 1;
+            }
+            if (m.isHaulMet) {
+              haulMetGrams += item.grams;
+              if (!isPaid) unpaidHaulMetGrams += item.grams;
+            } else {
+              haulPendingGrams += item.grams;
+              haulPendingCount += 1;
+            }
+          }
+          return Object.assign({}, item, m, { zakatPaid: isPaid });
+        });
+        const realizedProfit = soldProceeds - soldCost;
+
+        const totalProfit = totalNetBuyback - totalCost;
+        const totalRoiPct = totalCost > 0 ? (totalProfit / totalCost) * 100 : 0;
+        const avgCostAll = totalGrams > 0 ? totalCost / totalGrams : 0;
+        const avgCostPaid = paidGrams > 0 ? totalCost / paidGrams : 0;
+
+        // Zakat Calculation (mengecualikan lot yang sudah ditandai lunas zakat)
+        const method = state.settings.zakatMethod;
+        const meetsNisabAndHaul = totalGrams >= NISAB_GRAMS && haulMetGrams > 0;
+        let eligibleGrams = 0;
+        let isWajibZakat = false;
+
+        if (method === 'per_lot') {
+          eligibleGrams = unpaidHaulMetGrams;
+          isWajibZakat = meetsNisabAndHaul && unpaidHaulMetGrams > 0;
+        } else {
+          eligibleGrams = unpaidTotalGrams;
+          isWajibZakat = meetsNisabAndHaul && unpaidTotalGrams > 0;
+        }
+
+        const isAllHaulPaid = meetsNisabAndHaul && !isWajibZakat && zakatPaidGrams > 0;
+        const eligibleValue = eligibleGrams * state.settings.buybackPrice;
+        const zakatGrams = isWajibZakat ? eligibleGrams * ZAKAT_RATE : 0;
+        const zakatRp = isWajibZakat ? eligibleValue * ZAKAT_RATE : 0;
+
+        return {
+          enriched,
+          activeCount,
+          soldGrams,
+          soldCount,
+          soldProceeds,
+          realizedProfit,
+          totalGrams,
+          totalCost,
+          totalGrossBuyback,
+          totalPph,
+          totalNetBuyback,
+          totalProfit,
+          totalRoiPct,
+          avgCostAll,
+          avgCostPaid,
+          haulMetGrams,
+          haulPendingGrams,
+          haulPendingCount,
+          zakatPaidGrams,
+          zakatPaidCount,
+          unpaidHaulMetGrams,
+          upcomingHaulGrams,
+          upcomingHaulCount,
+          autoResetCount,
+          earliestPaidNextHaul,
+          isAllHaulPaid,
+          eligibleGrams,
+          eligibleValue,
+          isWajibZakat,
+          zakatGrams,
+          zakatRp
+        };
+      }
+
+      // Toast helper
+      function showToast(message, type) {
+        const container = document.getElementById('toastContainer');
+        const el = document.createElement('div');
+        const colors = type === 'error'
+          ? 'bg-rose-600 text-white'
+          : type === 'warning'
+            ? 'bg-amber-600 text-white'
+            : 'bg-slate-900 text-white';
+        el.className = 'toast-enter pointer-events-auto px-4 py-2.5 rounded-xl text-xs font-medium shadow-lg flex items-center gap-2 ' + colors;
+        el.textContent = message;
+        container.appendChild(el);
+        setTimeout(() => {
+          el.style.opacity = '0';
+          el.style.transition = 'opacity 0.25s ease';
+          setTimeout(() => el.remove(), 260);
+        }, 3200);
+      }
+
+      // Realtime Gold Spot API Fetch
+      async function syncRealtimeGoldPrice() {
+        const btn = document.getElementById('btnSyncLive');
+        const icon = document.getElementById('syncIcon');
+        const statusBox = document.getElementById('syncStatusBox');
+
+        btn.disabled = true;
+        icon.classList.add('animate-spin-fast');
+        statusBox.textContent = 'Mengambil harga spot XAU/USD dan kurs USD/IDR secara realtime...';
+
+        try {
+          const [goldRes, fxRes] = await Promise.all([
+            fetch('https://api.gold-api.com/price/XAU'),
+            fetch('https://open.er-api.com/v6/latest/USD')
+          ]);
+
+          if (!goldRes.ok || !fxRes.ok) {
+            throw new Error('Layanan harga sedang tidak merespons (' + goldRes.status + '/' + fxRes.status + ')');
+          }
+
+          const goldJson = await goldRes.json();
+          const fxJson = await fxRes.json();
+
+          const xauUsd = Number(goldJson.price);
+          const usdIdr = Number(fxJson && fxJson.rates && fxJson.rates.IDR);
+
+          if (!Number.isFinite(xauUsd) || xauUsd <= 0 || !Number.isFinite(usdIdr) || usdIdr <= 0) {
+            throw new Error('Format data harga spot tidak valid');
+          }
+
+          const rawSpotIdrPerGram = (xauUsd / TROY_OUNCE_GRAMS) * usdIdr;
+          const spreadPct = Number(document.getElementById('inputSpotSpread').value) || 0;
+          const adjustedBuyback = Math.round((rawSpotIdrPerGram * (1 + spreadPct / 100)) / 1000) * 1000;
+
+          const estSellPrice = Math.round((rawSpotIdrPerGram * 1.126) / 1000) * 1000;
+          state.settings.sellPrice = estSellPrice;
+          state.settings.buybackPrice = adjustedBuyback;
+          state.settings.sellDeltaNote = 'Estimasi ritel (+12,6% dari spot)';
+          state.settings.buybackDeltaNote = 'Acuan live spot XAU/IDR';
+          state.settings.spotSpreadPct = spreadPct;
+          state.settings.priceSourceLabel = 'Live Spot XAU/IDR' + (spreadPct !== 0 ? ' (' + (spreadPct > 0 ? '+' : '') + spreadPct + '%)' : '');
+          state.settings.liveMeta = 'XAU $' + xauUsd.toLocaleString('en-US', { maximumFractionDigits: 2 }) + '/oz · Kurs Rp' + Math.round(usdIdr).toLocaleString('id-ID');
+
+          saveState();
+          renderAll();
+
+          const nowStr = new Date().toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' });
+          statusBox.innerHTML = 'Tersinkronisasi pukul <strong>' + nowStr + '</strong> · Spot murni ' + formatRp(rawSpotIdrPerGram) + '/gr.';
+          showToast('Harga buyback realtime diperbarui: ' + formatRp(adjustedBuyback) + '/gr');
+        } catch (err) {
+          statusBox.innerHTML = '<span class="text-rose-600 font-medium">Gagal sync live API</span> (' + (err.message || 'koneksi terbatas') + '). Anda dapat memakai preset Antam atau input manual.';
+          showToast('Gagal mengambil harga realtime, menggunakan harga acuan terakhir.', 'warning');
+        } finally {
+          btn.disabled = false;
+          icon.classList.remove('animate-spin-fast');
+        }
+      }
+
+      // Render Header & Price Panel
+      function renderPricePanel() {
+        const sellP = Number(state.settings.sellPrice) || 2440000;
+        const buybackP = Number(state.settings.buybackPrice) || 2166000;
+        const spreadAmt = sellP - buybackP;
+        const spreadPct = sellP > 0 ? (spreadAmt / sellP) * 100 : 0;
+
+        document.getElementById('activeSellDisplay').textContent = formatRp(sellP);
+        document.getElementById('activeBuybackDisplay').textContent = formatRp(buybackP);
+        document.getElementById('sellDeltaNote').textContent = state.settings.sellDeltaNote || '';
+        document.getElementById('buybackDeltaNote').textContent = state.settings.buybackDeltaNote || 'Acuan nilai portofolio';
+        document.getElementById('spreadAmountDisplay').textContent = formatRp(spreadAmt);
+        document.getElementById('spreadPctDisplay').textContent = 'Selisih ' + spreadPct.toFixed(2).replace('.', ',') + '% dari harga jual';
+
+        document.getElementById('priceSourceBadge').textContent = state.settings.priceSourceLabel;
+        document.getElementById('liveMetaText').textContent = state.settings.liveMeta ? '· ' + state.settings.liveMeta : '';
+        document.getElementById('inputManualBuyback').value = Math.round(buybackP);
+        document.getElementById('inputSpotSpread').value = state.settings.spotSpreadPct;
+        document.getElementById('selectPphMode').value = state.settings.pphMode;
+        document.getElementById('navCountBadge').textContent = String(state.items.length);
+      }
+
+      // Render Dashboard
+      function renderDashboard(summary) {
+        document.getElementById('kpiTotalGrams').textContent = formatGrams(summary.totalGrams) + ' gr';
+        document.getElementById('kpiLotSummary').textContent = summary.activeCount + ' lot aktif · ' + formatGrams(summary.haulMetGrams) + ' gr sudah haul' + (summary.soldCount > 0 ? ' · ' + formatGrams(summary.soldGrams) + ' gr terjual' : '');
+
+        document.getElementById('kpiTotalCost').textContent = formatRp(summary.totalCost);
+        document.getElementById('kpiAvgCost').textContent = 'Rata-rata: ' + formatRp(summary.avgCostAll) + ' /gr';
+
+        document.getElementById('kpiTotalBuyback').textContent = formatRp(summary.totalNetBuyback);
+        if (summary.totalPph > 0) {
+          document.getElementById('kpiPphNote').textContent = 'Setelah potongan PPh 22: -' + formatRp(summary.totalPph);
+        } else {
+          document.getElementById('kpiPphNote').textContent = 'Nilai bruto (tanpa potongan PPh 22)';
+        }
+
+        const profitEl = document.getElementById('kpiTotalProfit');
+        const roiEl = document.getElementById('kpiRoiPct');
+        const iconWrap = document.getElementById('kpiProfitIconWrap');
+        const isPositive = summary.totalProfit >= 0;
+
+        profitEl.textContent = formatSignedRp(summary.totalProfit);
+        profitEl.className = 'mt-2 text-xl sm:text-2xl font-bold tabular-nums ' + (isPositive ? 'text-emerald-700' : 'text-rose-600');
+        roiEl.textContent = 'ROI ' + (isPositive ? '+' : '') + summary.totalRoiPct.toFixed(2).replace('.', ',') + '%';
+        roiEl.className = 'mt-1 text-xs font-semibold tabular-nums ' + (isPositive ? 'text-emerald-700' : 'text-rose-600');
+        iconWrap.className = 'p-2 rounded-lg ' + (isPositive ? 'bg-emerald-50 text-emerald-700' : 'bg-rose-50 text-rose-600');
+        const realizedEl = document.getElementById('kpiRealizedNote');
+        if (summary.soldCount > 0) {
+          realizedEl.textContent = 'Terjual ' + formatGrams(summary.soldGrams) + ' gr · Realized ' + formatSignedRp(summary.realizedProfit);
+          realizedEl.className = 'mt-1 text-[11px] font-medium tabular-nums ' + (summary.realizedProfit >= 0 ? 'text-emerald-700' : 'text-rose-600');
+        } else {
+          realizedEl.textContent = 'Belum ada penjualan emas';
+          realizedEl.className = 'mt-1 text-[11px] text-slate-400 tabular-nums';
+        }
+
+        // Dashboard Zakat Banner
+        const dashBadge = document.getElementById('dashZakatBadge');
+        const dashDesc = document.getElementById('dashZakatDesc');
+        document.getElementById('dashZakatAmount').textContent = formatRp(summary.zakatRp);
+        document.getElementById('dashZakatGrams').textContent = 'Setara ' + formatGrams(summary.zakatGrams, 2) + ' gr emas';
+
+        if (summary.isWajibZakat) {
+          dashBadge.textContent = 'Sisa Wajib Zakat';
+          dashBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-amber-100 text-amber-800';
+          dashDesc.textContent = formatGrams(summary.zakatPaidGrams) + ' gr sudah lunas zakat. Sisa ' +
+            formatGrams(summary.eligibleGrams) + ' gr yang sudah haul dan belum dibayar dikenakan zakat 2,5% (metode ' +
+            (state.settings.zakatMethod === 'per_lot' ? 'per-lot ≥ 1 tahun' : 'total portofolio') + ').';
+        } else if (summary.isAllHaulPaid) {
+          dashBadge.textContent = 'Lunas s/d Haul Saat Ini';
+          dashBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-emerald-100 text-emerald-800';
+          dashDesc.textContent = 'Seluruh emas yang sudah haul (' + formatGrams(summary.zakatPaidGrams) + ' gr) telah ditandai lunas. Sisa ' +
+            formatGrams(summary.haulPendingGrams) + ' gr masih menunggu jatuh tempo haul.';
+        } else {
+          dashBadge.textContent = 'Belum Wajib Zakat';
+          dashBadge.className = 'text-[11px] font-semibold px-2 py-0.5 rounded-full bg-stone-200 text-slate-700';
+          dashDesc.textContent = 'Total emas ' + formatGrams(summary.totalGrams) + ' gr belum memenuhi syarat nisab (85 gr) dan haul 1 tahun secara bersamaan.';
+        }
+
+        renderCharts(summary);
+      }
+
+      // Render Charts
+      function renderCharts(summary) {
+        // 1. Chronological Accumulation Chart
+        const activeEnriched = summary.enriched.filter(x => !x.isSold);
+        const byDate = {};
+        activeEnriched.forEach(item => {
+          if (!byDate[item.date]) {
+            byDate[item.date] = { grams: 0, cost: 0 };
+          }
+          byDate[item.date].grams += item.grams;
+          byDate[item.date].cost += item.buyPrice;
+        });
+
+        const sortedDates = Object.keys(byDate).sort();
+        const labels = [];
+        const cumCostSeries = [];
+        const cumBuybackSeries = [];
+        let runGrams = 0;
+        let runCost = 0;
+
+        sortedDates.forEach(d => {
+          runGrams += byDate[d].grams;
+          runCost += byDate[d].cost;
+          labels.push(formatDateId(d));
+          cumCostSeries.push(Math.round(runCost / 1000000));
+          cumBuybackSeries.push(Math.round((runGrams * state.settings.buybackPrice) / 1000000));
+        });
+
+        const growthCtx = document.getElementById('growthChart').getContext('2d');
+        if (state.charts.growth) {
+          state.charts.growth.destroy();
+        }
+        state.charts.growth = new Chart(growthCtx, {
+          type: 'line',
+          data: {
+            labels: labels,
+            datasets: [
+              {
+                label: 'Nilai Buyback (Juta Rp)',
+                data: cumBuybackSeries,
+                borderColor: '#b45309',
+                backgroundColor: 'rgba(217, 119, 6, 0.12)',
+                fill: true,
+                tension: 0.25,
+                borderWidth: 2.5,
+                pointRadius: 2.5
+              },
+              {
+                label: 'Akumulasi Modal Beli (Juta Rp)',
+                data: cumCostSeries,
+                borderColor: '#475569',
+                backgroundColor: 'transparent',
+                borderDash: [5, 4],
+                tension: 0.25,
+                borderWidth: 2,
+                pointRadius: 2
+              }
+            ]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            interaction: { mode: 'index', intersect: false },
+            plugins: {
+              legend: { position: 'top', labels: { boxWidth: 12, font: { size: 11 } } },
+              tooltip: {
+                callbacks: {
+                  label: ctx => ctx.dataset.label + ': Rp ' + ctx.parsed.y.toLocaleString('id-ID') + ' jt'
+                }
+              }
+            },
+            scales: {
+              x: { grid: { display: false }, ticks: { maxTicksLimit: 7, font: { size: 11 } } },
+              y: {
+                grid: { color: '#f1f5f9' },
+                ticks: {
+                  font: { size: 11 },
+                  callback: val => 'Rp ' + val + 'jt'
+                }
+              }
+            }
+          }
+        });
+
+        // 2. Source Composition Doughnut
+        const bySource = {};
+        activeEnriched.forEach(item => {
+          const clean = (item.source || 'Lainnya').trim();
+          const key = clean.toLowerCase().includes('hadiah') || clean.toLowerCase().includes('suvenir')
+            ? 'Hadiah / Suvenir'
+            : clean;
+          bySource[key] = (bySource[key] || 0) + item.grams;
+        });
+
+        const srcEntries = Object.entries(bySource).sort((a, b) => b[1] - a[1]);
+        const srcColors = ['#b45309', '#0f172a', '#d97706', '#059669', '#64748b', '#94a3b8'];
+
+        const sourceCtx = document.getElementById('sourceChart').getContext('2d');
+        if (state.charts.source) {
+          state.charts.source.destroy();
+        }
+        state.charts.source = new Chart(sourceCtx, {
+          type: 'doughnut',
+          data: {
+            labels: srcEntries.map(e => e[0]),
+            datasets: [{
+              data: srcEntries.map(e => e[1]),
+              backgroundColor: srcEntries.map((_, i) => srcColors[i % srcColors.length]),
+              borderWidth: 2,
+              borderColor: '#ffffff'
+            }]
+          },
+          options: {
+            responsive: true,
+            maintainAspectRatio: false,
+            cutout: '62%',
+            plugins: {
+              legend: { position: 'bottom', labels: { boxWidth: 10, padding: 12, font: { size: 11 } } },
+              tooltip: {
+                callbacks: {
+                  label: ctx => {
+                    const g = ctx.parsed;
+                    const pct = summary.totalGrams > 0 ? ((g / summary.totalGrams) * 100).toFixed(1) : '0';
+                    return ' ' + ctx.label + ': ' + formatGrams(g) + ' gr (' + pct + '%)';
+                  }
+                }
+              }
+            }
+          }
+        });
+      }
+
+      // Render Portfolio Table
+      function renderPortfolio(summary) {
+        // Populate source filter dropdown preserving selection
+        const sourceSelect = document.getElementById('filterSource');
+        const currentSrc = state.filters.source;
+        const uniqueSources = Array.from(new Set(state.items.map(x => x.source.trim()))).sort();
+        sourceSelect.innerHTML = '<option value="all">Semua Sumber / Toko</option>' +
+          uniqueSources.map(s => '<option value="' + escapeHtml(s) + '">' + escapeHtml(s) + '</option>').join('');
+        sourceSelect.value = uniqueSources.includes(currentSrc) ? currentSrc : 'all';
+
+        // Filter
+        const q = state.filters.search.trim().toLowerCase();
+        let rows = summary.enriched.filter(item => {
+          if (state.filters.status === 'active' && item.isSold) return false;
+          if (state.filters.status === 'sold' && !item.isSold) return false;
+          if (state.filters.source !== 'all' && item.source.trim() !== state.filters.source) return false;
+          if (state.filters.haul === 'met' && !item.isHaulMet) return false;
+          if (state.filters.haul === 'pending' && item.isHaulMet) return false;
+          if (q) {
+            const hay = (item.source + ' ' + item.date + ' ' + formatDateId(item.date) + ' ' + item.grams + 'g').toLowerCase();
+            if (!hay.includes(q)) return false;
+          }
+          return true;
+        });
+
+        // Sort
+        const sortMode = state.filters.sort;
+        rows.sort((a, b) => {
+          if (sortMode === 'date_asc') return a.date.localeCompare(b.date);
+          if (sortMode === 'grams_desc') return b.grams - a.grams;
+          if (sortMode === 'profit_desc') return b.profit - a.profit;
+          if (sortMode === 'profit_asc') return a.profit - b.profit;
+          return b.date.localeCompare(a.date);
+        });
+
+        const tbody = document.getElementById('portfolioTableBody');
+        const tfoot = document.getElementById('portfolioTableFoot');
+
+        if (rows.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="8" class="py-10 text-center text-sm text-slate-400">Tidak ada transaksi yang cocok dengan filter.</td></tr>';
+          tfoot.innerHTML = '';
+          return;
+        }
+
+        let fGrams = 0, fCost = 0, fBuyback = 0, fProfit = 0;
+
+        tbody.innerHTML = rows.map(item => {
+          fGrams += item.grams;
+          fCost += item.buyPrice;
+          fBuyback += item.netBuyback;
+          fProfit += item.profit;
+
+          const profitCls = item.profit >= 0 ? 'text-emerald-700' : 'text-rose-600';
+          const roiText = item.roiPct === null
+            ? 'Hadiah / Bonus'
+            : (item.roiPct >= 0 ? '+' : '') + item.roiPct.toFixed(1).replace('.', ',') + '%';
+
+          const haulBadge = item.isSold
+            ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-slate-200 text-slate-700">Terjual · ' + formatDateId(item.sold.date) + '</span>'
+            : item.isHaulMet
+              ? '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Sudah Haul</span>'
+              : '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-200">Sisa ' + item.remainingDays + ' hr</span>';
+
+          const valueCell = item.isSold
+            ? '<div class="font-medium text-slate-700">' + formatRp(item.netBuyback) + '</div><div class="text-[11px] text-emerald-700">Realized · ' + escapeHtml(item.sold.buyer || 'Terjual') + '</div>'
+            : '<div class="font-medium text-slate-800">' + formatRp(item.netBuyback) + '</div>';
+
+          const sellActionBtn = item.isSold
+            ? '<button type="button" data-action="sell" data-id="' + escapeHtml(item.id) + '" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-slate-600 bg-stone-100 hover:bg-stone-200 transition mr-1" title="Update Penjualan">Edit Jual</button>'
+            : '<button type="button" data-action="sell" data-id="' + escapeHtml(item.id) + '" class="px-2 py-1 rounded-lg text-[11px] font-semibold text-emerald-700 bg-emerald-50 hover:bg-emerald-100 transition mr-1" title="Catat Penjualan">Jual</button>';
+
+          return '<tr class="' + (item.isSold ? 'bg-stone-50/70' : 'hover:bg-stone-50/70') + ' transition">' +
+            '<td class="py-3 px-3 whitespace-nowrap font-medium text-slate-800">' + formatDateId(item.date) + '</td>' +
+            '<td class="py-3 px-3 text-right font-bold text-slate-900 tabular-nums">' + formatGrams(item.grams) + ' gr</td>' +
+            '<td class="py-3 px-3 text-right tabular-nums">' +
+              '<div class="font-medium text-slate-800">' + (item.buyPrice === 0 ? 'Rp 0' : formatRp(item.buyPrice)) + '</div>' +
+              '<div class="text-[11px] text-slate-400">' + (item.buyPrice === 0 ? 'Gratis' : formatRp(item.buyUnitPrice) + '/gr') + '</div>' +
+            '</td>' +
+            '<td class="py-3 px-3 text-right tabular-nums">' + valueCell + '</td>' +
+            '<td class="py-3 px-3 text-right tabular-nums">' +
+              '<div class="font-semibold ' + profitCls + '">' + formatSignedRp(item.profit) + '</div>' +
+              '<div class="text-[11px] ' + profitCls + '">' + roiText + '</div>' +
+            '</td>' +
+            '<td class="py-3 px-3 whitespace-nowrap">' + haulBadge + '</td>' +
+            '<td class="py-3 px-3 text-slate-700">' + escapeHtml(item.source) + '</td>' +
+            '<td class="py-3 px-3 text-right whitespace-nowrap">' +
+              sellActionBtn +
+              '<button type="button" data-action="edit" data-id="' + escapeHtml(item.id) + '" class="p-1.5 rounded-lg text-slate-500 hover:text-amber-700 hover:bg-amber-50 transition" title="Edit">' +
+                '<i data-lucide="pencil" class="w-4 h-4"></i>' +
+              '</button>' +
+              '<button type="button" data-action="delete" data-id="' + escapeHtml(item.id) + '" class="p-1.5 rounded-lg text-slate-500 hover:text-rose-600 hover:bg-rose-50 transition ml-0.5" title="Hapus">' +
+                '<i data-lucide="trash-2" class="w-4 h-4"></i>' +
+              '</button>' +
+            '</td>' +
+          '</tr>';
+        }).join('');
+
+        const fProfitCls = fProfit >= 0 ? 'text-emerald-700' : 'text-rose-600';
+        tfoot.innerHTML = '<tr>' +
+          '<td class="py-3 px-3 text-slate-700">Total (' + rows.length + ' transaksi)</td>' +
+          '<td class="py-3 px-3 text-right text-slate-900 tabular-nums">' + formatGrams(fGrams) + ' gr</td>' +
+          '<td class="py-3 px-3 text-right text-slate-900 tabular-nums">' + formatRp(fCost) + '</td>' +
+          '<td class="py-3 px-3 text-right text-slate-900 tabular-nums">' + formatRp(fBuyback) + '</td>' +
+          '<td class="py-3 px-3 text-right tabular-nums ' + fProfitCls + '">' + formatSignedRp(fProfit) + '</td>' +
+          '<td colspan="3" class="py-3 px-3"></td>' +
+        '</tr>';
+
+        lucide.createIcons();
+      }
+
+      // Render Zakat Tab
+      function renderZakat(summary) {
+        document.getElementById('zakatRefDate').value = state.settings.zakatRefDate;
+        document.getElementById('zakatHaulCalendar').value = state.settings.zakatHaulCalendar;
+        document.getElementById('zakatMethod').value = state.settings.zakatMethod;
+        document.getElementById('zakatPaidUntilInput').value = state.settings.zakatPaidUntilDate || '2025-04-23';
+        document.getElementById('zakatLastPayDateInput').value = state.settings.zakatLastPayDate || '2026-06-15';
+
+        const paidSummaryEl = document.getElementById('zakatPaidSummaryText');
+        const nextResetBadge = document.getElementById('zakatNextResetBadge');
+        if (summary.zakatPaidCount > 0) {
+          paidSummaryEl.textContent = formatGrams(summary.zakatPaidGrams) + ' gr (' + summary.zakatPaidCount + ' lot) berstatus lunas pada siklus aktif dan otomatis reset menjadi Wajib Zakat saat genap 1 haul berikutnya.';
+          nextResetBadge.textContent = 'Auto-reset berikutnya: ' + formatDateId(summary.earliestPaidNextHaul);
+        } else if (summary.autoResetCount > 0) {
+          paidSummaryEl.textContent = summary.autoResetCount + ' lot yang sebelumnya lunas sudah melewati 1 haul dan otomatis di-reset menjadi Wajib Zakat untuk siklus baru.';
+          nextResetBadge.textContent = 'Siklus Baru Aktif';
+        } else {
+          paidSummaryEl.textContent = 'Belum ada pembayaran zakat yang tercatat pada siklus ini.';
+          nextResetBadge.textContent = 'Belum ada jadwal reset';
+        }
+
+        const upcomingEl = document.getElementById('zakatUpcomingAlert');
+        if (summary.upcomingHaulCount > 0) {
+          upcomingEl.classList.remove('hidden');
+          upcomingEl.innerHTML = '<strong>Pengingat H-30:</strong> Ada <strong>' + summary.upcomingHaulCount + ' lot (' + formatGrams(summary.upcomingHaulGrams) + ' gr)</strong> yang akan jatuh tempo haul dalam ≤ 30 hari ke depan.';
+        } else {
+          upcomingEl.classList.add('hidden');
+          upcomingEl.textContent = '';
+        }
+
+        const nisabPct = (summary.totalGrams / NISAB_GRAMS) * 100;
+        document.getElementById('nisabProgressText').textContent =
+          formatGrams(summary.totalGrams) + ' / ' + NISAB_GRAMS + ' gr (' + Math.round(nisabPct) + '%)';
+        document.getElementById('nisabProgressBar').style.width = Math.min(100, nisabPct) + '%';
+
+        const haulDays = state.settings.zakatHaulCalendar === 'hijri' ? 354 : 365;
+        document.getElementById('zakatHaulBadgeInfo').textContent =
+          state.settings.zakatHaulCalendar === 'hijri' ? '1 Tahun Hijriah = 354 hari' : '1 Tahun Masehi = 365 hari';
+
+        const statusPill = document.getElementById('zakatStatusPill');
+        const helperNote = document.getElementById('nisabHelperNote');
+
+        if (summary.isWajibZakat) {
+          statusPill.textContent = 'Ada Sisa Wajib Zakat';
+          statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-amber-100 text-amber-800';
+          helperNote.textContent = 'Total emas melampaui nisab 85 gr (' + formatRp(NISAB_GRAMS * state.settings.buybackPrice) + '). Masih ada ' + formatGrams(summary.eligibleGrams) + ' gr yang sudah haul (' + haulDays + ' hari) dan belum dibayar zakatnya.';
+        } else if (summary.isAllHaulPaid) {
+          statusPill.textContent = 'Lunas s/d Haul Saat Ini';
+          statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-emerald-100 text-emerald-800';
+          helperNote.textContent = 'Seluruh emas yang sudah memenuhi haul ' + haulDays + ' hari telah dibayar zakatnya. Sisa ' + formatGrams(summary.haulPendingGrams) + ' gr masih menunggu jatuh tempo haul.';
+        } else {
+          statusPill.textContent = 'Belum Wajib Zakat';
+          statusPill.className = 'inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-stone-200 text-slate-700';
+          helperNote.textContent = summary.totalGrams < NISAB_GRAMS
+            ? 'Kurang ' + formatGrams(NISAB_GRAMS - summary.totalGrams) + ' gr lagi untuk mencapai nisab 85 gram.'
+            : 'Total gramasi sudah mencapai nisab 85 gr, namun belum ada lot yang mencapai haul ' + haulDays + ' hari pada tanggal acuan.';
+        }
+
+        document.getElementById('zakatEligibleGrams').textContent = formatGrams(summary.eligibleGrams) + ' gr';
+        document.getElementById('zakatEligibleSub').textContent = 'nilai ' + formatRp(summary.eligibleValue) + ' (belum bayar)';
+        document.getElementById('zakatPaidGramsKpi').textContent = formatGrams(summary.zakatPaidGrams) + ' gr';
+        document.getElementById('zakatPaidCountKpi').textContent = summary.zakatPaidCount + ' lot sudah lunas zakat';
+        document.getElementById('zakatEligibleValue').textContent = formatRp(summary.eligibleValue);
+        document.getElementById('zakatPriceBasis').textContent = 'Acuan ' + formatRp(state.settings.buybackPrice) + '/gr';
+        document.getElementById('zakatDueRp').textContent = formatRp(summary.zakatRp);
+        document.getElementById('zakatDueGrams').textContent = 'Setara ' + formatGrams(summary.zakatGrams, 3) + ' gr emas';
+        document.getElementById('zakatPendingGrams').textContent = formatGrams(summary.haulPendingGrams) + ' gr';
+        document.getElementById('zakatPendingCount').textContent = summary.haulPendingCount + ' lot menunggu jatuh tempo haul';
+
+        // Lot-by-lot Zakat Table sorted by date ascending
+        const sortedLots = summary.enriched.filter(x => !x.isSold).sort((a, b) => a.date.localeCompare(b.date));
+        const tbody = document.getElementById('zakatTableBody');
+
+        tbody.innerHTML = sortedLots.map(lot => {
+          const lotZakatActive = !lot.zakatPaid && summary.isWajibZakat && (state.settings.zakatMethod === 'portfolio' || lot.isHaulMet);
+          const lotZakatRp = lotZakatActive ? lot.grams * state.settings.buybackPrice * ZAKAT_RATE : 0;
+          const lotZakatGr = lotZakatActive ? lot.grams * ZAKAT_RATE : 0;
+
+          let statusHtml = '';
+          if (lot.isAutoResetDue) {
+            statusHtml = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-rose-50 text-rose-700 border border-rose-200">Auto-Reset · Wajib</span>';
+          } else if (lot.isPaidActive && lot.isUpcomingHaul) {
+            statusHtml = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300">Segera Haul (' + lot.remainingDays + ' hr)</span>';
+          } else if (lot.isPaidActive) {
+            statusHtml = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-emerald-50 text-emerald-700 border border-emerald-200">Siklus Aktif (' + lot.remainingDays + ' hr)</span>';
+          } else if (lot.isHaulMet) {
+            statusHtml = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-100 text-amber-900 border border-amber-300">Sudah Haul</span>';
+          } else if (lot.isUpcomingHaul) {
+            statusHtml = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-amber-50 text-amber-800 border border-amber-300">Segera Haul (' + lot.remainingDays + ' hr)</span>';
+          } else {
+            statusHtml = '<span class="inline-flex items-center px-2 py-0.5 rounded-full text-[11px] font-semibold bg-stone-100 text-slate-600 border border-stone-200">Belum Haul (' + lot.remainingDays + ' hr)</span>';
+          }
+
+          const paidBtnHtml = lot.zakatPaid
+            ? '<button type="button" data-action="toggle-zakat-paid" data-id="' + escapeHtml(lot.id) + '" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-emerald-100 hover:bg-emerald-200 text-emerald-800 transition" title="Dibayar ' + formatDateId(lot.lastZakatPaidDate) + '">✓ Lunas (' + formatDateId(lot.lastZakatPaidDate) + ')</button>'
+            : '<button type="button" data-action="toggle-zakat-paid" data-id="' + escapeHtml(lot.id) + '" class="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-semibold bg-stone-100 hover:bg-amber-100 text-slate-600 hover:text-amber-800 transition">' + (lot.isAutoResetDue ? 'Bayar Siklus Baru' : 'Tandai Lunas') + '</button>';
+
+          const rowCls = lot.zakatPaid ? 'bg-stone-50/60 text-slate-500' : 'hover:bg-stone-50/70';
+
+          return '<tr class="' + rowCls + ' transition">' +
+            '<td class="py-2.5 px-3 whitespace-nowrap font-medium ' + (lot.zakatPaid ? 'text-slate-500' : 'text-slate-800') + '">' + formatDateId(lot.date) + '</td>' +
+            '<td class="py-2.5 px-3 ' + (lot.zakatPaid ? 'text-slate-500' : 'text-slate-700') + '">' + escapeHtml(lot.source) + '</td>' +
+            '<td class="py-2.5 px-3 text-right font-semibold ' + (lot.zakatPaid ? 'text-slate-500' : 'text-slate-900') + ' tabular-nums">' + formatGrams(lot.grams) + ' gr</td>' +
+            '<td class="py-2.5 px-3 text-slate-500 tabular-nums">' + formatAge(lot.ageDays) + '</td>' +
+            '<td class="py-2.5 px-3 whitespace-nowrap text-slate-500">' + formatDateId(lot.haulDueDate) + '</td>' +
+            '<td class="py-2.5 px-3 whitespace-nowrap">' + statusHtml + '</td>' +
+            '<td class="py-2.5 px-3 whitespace-nowrap">' + paidBtnHtml + '</td>' +
+            '<td class="py-2.5 px-3 text-right tabular-nums">' +
+              (lot.zakatPaid
+                ? '<span class="text-xs font-medium text-emerald-700">Sudah dibayar</span>'
+                : lotZakatActive
+                  ? '<div class="font-semibold text-amber-800">' + formatRp(lotZakatRp) + '</div><div class="text-[11px] text-slate-400">' + formatGrams(lotZakatGr, 3) + ' gr</div>'
+                  : '<span class="text-xs text-slate-400">—</span>') +
+            '</td>' +
+          '</tr>';
+        }).join('');
+      }
+
+      function escapeHtml(str) {
+        return String(str)
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;')
+          .replace(/'/g, '&#39;');
+      }
+
+      function renderAll() {
+        renderPricePanel();
+        const summary = computePortfolioSummary();
+        renderDashboard(summary);
+        renderPortfolio(summary);
+        renderZakat(summary);
+        lucide.createIcons();
+      }
+
+      // Tab Switching
+      function switchTab(tabName) {
+        state.activeTab = tabName;
+        ['dashboard', 'portfolio', 'zakat'].forEach(t => {
+          const viewEl = document.getElementById('view-' + t);
+          if (t === tabName) {
+            viewEl.classList.remove('hidden');
+          } else {
+            viewEl.classList.add('hidden');
+          }
+        });
+        document.querySelectorAll('.tab-nav-btn').forEach(btn => {
+          if (btn.getAttribute('data-tab') === tabName) {
+            btn.classList.remove('tab-btn-inactive');
+            btn.classList.add('tab-btn-active');
+          } else {
+            btn.classList.remove('tab-btn-active');
+            btn.classList.add('tab-btn-inactive');
+          }
+        });
+        if (tabName === 'dashboard') {
+          renderCharts(computePortfolioSummary());
+        }
+      }
+
+      // Add / Edit Modal logic
+      function openTxModal(itemToEdit) {
+        const modal = document.getElementById('txModal');
+        const title = document.getElementById('txModalTitle');
+        if (itemToEdit) {
+          title.textContent = 'Edit Pembelian Emas';
+          document.getElementById('txId').value = itemToEdit.id;
+          document.getElementById('txGrams').value = itemToEdit.grams;
+          document.getElementById('txDate').value = itemToEdit.date;
+          document.getElementById('txBuyPrice').value = Math.round(itemToEdit.buyPrice);
+          document.getElementById('txSource').value = itemToEdit.source;
+        } else {
+          title.textContent = 'Tambah Pembelian Emas';
+          document.getElementById('txId').value = '';
+          document.getElementById('txGrams').value = '';
+          document.getElementById('txDate').value = state.settings.zakatRefDate || '2026-12-24';
+          document.getElementById('txBuyPrice').value = '';
+          document.getElementById('txSource').value = 'Brankas LM';
+        }
+        updateUnitPricePreview();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeTxModal() {
+        const modal = document.getElementById('txModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function updateUnitPricePreview() {
+        const g = parseFloat(document.getElementById('txGrams').value) || 0;
+        const p = parseFloat(document.getElementById('txBuyPrice').value) || 0;
+        const el = document.getElementById('txUnitPricePreview');
+        if (g > 0 && p > 0) {
+          el.textContent = 'Harga per gram: ' + formatRp(p / g) + ' /gr';
+        } else if (g > 0 && p === 0) {
+          el.textContent = 'Tercatat sebagai hadiah / suvenir (Rp 0)';
+        } else {
+          el.textContent = 'Harga per gram: Rp 0';
+        }
+      }
+
+      // Sell / Update Penjualan Modal
+      function openSellModal(item) {
+        const modal = document.getElementById('sellModal');
+        const isEditingSale = Boolean(item.sold && item.sold.date);
+        document.getElementById('sellModalTitle').textContent = isEditingSale ? 'Update Penjualan Emas' : 'Catat Penjualan Emas';
+        document.getElementById('sellLotSubtitle').textContent = formatGrams(item.grams) + ' gr · Beli ' + formatDateId(item.date) + ' (' + item.source + ')';
+        document.getElementById('sellItemId').value = item.id;
+        document.getElementById('sellMaxHint').textContent = 'Maks: ' + formatGrams(item.grams) + ' gr';
+
+        const gramsInput = document.getElementById('sellGrams');
+        gramsInput.max = String(item.grams);
+        gramsInput.value = String(item.grams);
+        gramsInput.readOnly = isEditingSale;
+
+        document.getElementById('sellDate').value = isEditingSale ? item.sold.date : (state.settings.zakatRefDate || '2026-12-24');
+        document.getElementById('sellPrice').value = isEditingSale
+          ? Math.round(item.sold.sellPrice)
+          : Math.round(item.grams * state.settings.buybackPrice);
+        document.getElementById('sellBuyer').value = isEditingSale ? (item.sold.buyer || '') : (item.source || 'Antam');
+
+        const revertBtn = document.getElementById('btnCancelSaleRevert');
+        if (isEditingSale) {
+          revertBtn.classList.remove('hidden');
+        } else {
+          revertBtn.classList.add('hidden');
+        }
+
+        updateSellPreview();
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeSellModal() {
+        const modal = document.getElementById('sellModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      function updateSellPreview() {
+        const id = document.getElementById('sellItemId').value;
+        const item = state.items.find(x => x.id === id);
+        if (!item) return;
+
+        const sellG = parseFloat(document.getElementById('sellGrams').value) || 0;
+        const sellP = parseFloat(document.getElementById('sellPrice').value) || 0;
+        const ratio = item.grams > 0 ? Math.min(1, sellG / item.grams) : 0;
+        const propCost = item.buyPrice * ratio;
+        const realized = sellP - propCost;
+        const unitSell = sellG > 0 ? sellP / sellG : 0;
+
+        const splitNote = document.getElementById('sellSplitNote');
+        if (!item.sold && sellG > 0 && sellG < item.grams) {
+          splitNote.textContent = 'Penjualan parsial: sisa ' + formatGrams(item.grams - sellG) + ' gr akan tetap aktif di portofolio.';
+          splitNote.classList.remove('hidden');
+        } else {
+          splitNote.classList.add('hidden');
+        }
+
+        const previewEl = document.getElementById('sellProfitPreview');
+        const cls = realized >= 0 ? 'text-emerald-700 font-semibold' : 'text-rose-600 font-semibold';
+        previewEl.innerHTML = 'Harga jual/gr: <strong>' + formatRp(unitSell) + '</strong> · Modal porsi: ' + formatRp(propCost) +
+          '<br/>Realized Profit: <span class="' + cls + '">' + formatSignedRp(realized) + '</span>';
+      }
+
+      // Confirmation Modal
+      function openConfirmModal(title, message, onConfirm) {
+        document.getElementById('confirmTitle').textContent = title;
+        document.getElementById('confirmMessage').textContent = message;
+        state.pendingConfirmAction = onConfirm;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.remove('hidden');
+        modal.classList.add('flex');
+      }
+
+      function closeConfirmModal() {
+        state.pendingConfirmAction = null;
+        const modal = document.getElementById('confirmModal');
+        modal.classList.add('hidden');
+        modal.classList.remove('flex');
+      }
+
+      // CSV Export & Import
+      function exportToCsv() {
+        const summary = computePortfolioSummary();
+        const header = ['Gramasi Emas', 'Tanggal Pembelian', 'Harga Pembelian', 'Nilai Buyback / Jual', 'Selisih', 'Keterangan', 'Status', 'Tanggal Jual', 'Tempat Jual'];
+        const lines = [header.join(',')];
+        summary.enriched.forEach(item => {
+          const row = [
+            item.grams,
+            item.date,
+            Math.round(item.buyPrice),
+            Math.round(item.netBuyback),
+            Math.round(item.profit),
+            '"' + String(item.source).replace(/"/g, '""') + '"',
+            item.isSold ? 'Terjual' : 'Aktif',
+            item.isSold ? item.sold.date : '',
+            item.isSold ? '"' + String(item.sold.buyer || '').replace(/"/g, '""') + '"' : ''
+          ];
+          lines.push(row.join(','));
+        });
+        const blob = new Blob([lines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = 'portofolio_emas_' + state.settings.zakatRefDate + '.csv';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+        URL.revokeObjectURL(url);
+        showToast('Data portofolio berhasil diekspor ke CSV.');
+      }
+
+      function parseFlexibleDate(raw) {
+        const s = (raw || '').trim();
+        if (/^\d{4}-\d{2}-\d{2}$/.test(s)) return s;
+        const m = s.match(/^(\d{1,2})[\/\-](\d{1,2})[\/\-](\d{4})$/);
+        if (m) {
+          return m[3] + '-' + m[2].padStart(2, '0') + '-' + m[1].padStart(2, '0');
+        }
+        return state.settings.zakatRefDate;
+      }
+
+      function parseFlexibleRp(raw) {
+        if (!raw) return 0;
+        const cleaned = String(raw).replace(/Rp/gi, '').replace(/\s/g, '').trim();
+        if (cleaned === '-' || cleaned === '') return 0;
+        // Handle Indonesian format 23.937.000,00 vs plain 23937000
+        if (cleaned.includes(',') && cleaned.includes('.')) {
+          return parseFloat(cleaned.replace(/\./g, '').replace(',', '.')) || 0;
+        }
+        if (cleaned.includes('.')) {
+          const parts = cleaned.split('.');
+          if (parts[parts.length - 1].length === 3) {
+            return parseFloat(cleaned.replace(/\./g, '')) || 0;
+          }
+        }
+        return parseFloat(cleaned.replace(',', '.')) || 0;
+      }
+
+      function handleImportCsv(file) {
+        const reader = new FileReader();
+        reader.onload = function (e) {
+          try {
+            const text = String(e.target.result || '');
+            const lines = text.split(/\r?\n/).filter(l => l.trim().length > 0);
+            if (lines.length < 2) {
+              showToast('File CSV kosong atau tidak memiliki baris data.', 'error');
+              return;
+            }
+            const imported = [];
+            for (let i = 1; i < lines.length; i++) {
+              const cols = lines[i].match(/(".*?"|[^",\s]+)(?=\s*,|\s*$)|(?<=,)(?=,)/g) || lines[i].split(',');
+              const cleanCols = cols.map(c => String(c || '').replace(/^"|"$/g, '').trim());
+              const grams = parseFloat(cleanCols[0]);
+              if (!Number.isFinite(grams) || grams <= 0) continue;
+              const date = parseFlexibleDate(cleanCols[1]);
+              const buyPrice = parseFlexibleRp(cleanCols[2]);
+              const source = cleanCols[5] || cleanCols[3] || 'Import CSV';
+              imported.push({
+                id: 'imp-' + Date.now() + '-' + i,
+                grams,
+                date,
+                buyPrice,
+                source
+              });
+            }
+            if (imported.length === 0) {
+              showToast('Tidak ditemukan baris pembelian valid pada CSV.', 'error');
+              return;
+            }
+            state.items = imported;
+            saveState();
+            renderAll();
+            showToast('Berhasil mengimpor ' + imported.length + ' transaksi dari CSV.');
+          } catch (err) {
+            showToast('Gagal membaca file CSV.', 'error');
+          }
+        };
+        reader.readAsText(file);
+      }
+
+      // Wire up all event listeners
+      function bindEvents() {
+        document.querySelectorAll('.tab-nav-btn').forEach(btn => {
+          btn.addEventListener('click', () => switchTab(btn.getAttribute('data-tab')));
+        });
+
+        document.getElementById('btnGoZakat').addEventListener('click', () => switchTab('zakat'));
+        document.getElementById('btnQuickAdd').addEventListener('click', () => openTxModal(null));
+        document.getElementById('btnAddPortfolio').addEventListener('click', () => openTxModal(null));
+        document.getElementById('btnCloseTxModal').addEventListener('click', closeTxModal);
+        document.getElementById('btnCancelTxModal').addEventListener('click', closeTxModal);
+
+        // Price Controls
+        document.getElementById('btnSyncLive').addEventListener('click', syncRealtimeGoldPrice);
+
+        document.getElementById('btnPresetAntam').addEventListener('click', () => {
+          state.settings.sellPrice = 2440000;
+          state.settings.buybackPrice = 2166000;
+          state.settings.sellDeltaNote = '+Rp 10.000 vs hari sebelumnya';
+          state.settings.buybackDeltaNote = '+Rp 17.000 · Acuan nilai portofolio';
+          state.settings.priceSourceLabel = 'Antam Resmi · 24 Des 2026';
+          state.settings.liveMeta = '';
+          saveState();
+          renderAll();
+          showToast('Menggunakan harga resmi Antam 24 Des 2026 (Jual Rp2.440.000 · Buyback Rp2.166.000).');
+        });
+
+        document.getElementById('btnApplyManualPrice').addEventListener('click', () => {
+          const val = parseFloat(document.getElementById('inputManualBuyback').value);
+          if (!Number.isFinite(val) || val < 100000) {
+            showToast('Masukkan harga buyback yang valid (minimal Rp 100.000/gr).', 'error');
+            return;
+          }
+          state.settings.buybackPrice = Math.round(val);
+          state.settings.buybackDeltaNote = 'Diatur manual · Acuan nilai portofolio';
+          state.settings.priceSourceLabel = 'Input Manual';
+          state.settings.liveMeta = 'Diatur manual oleh pengguna';
+          saveState();
+          renderAll();
+          showToast('Harga buyback diperbarui ke ' + formatRp(state.settings.buybackPrice) + '/gr.');
+        });
+
+        document.getElementById('inputSpotSpread').addEventListener('change', (e) => {
+          state.settings.spotSpreadPct = parseFloat(e.target.value) || 0;
+          saveState();
+        });
+
+        document.getElementById('selectPphMode').addEventListener('change', (e) => {
+          state.settings.pphMode = e.target.value;
+          saveState();
+          renderAll();
+        });
+
+        // Portfolio Filters
+        document.getElementById('filterSearch').addEventListener('input', (e) => {
+          state.filters.search = e.target.value;
+          renderPortfolio(computePortfolioSummary());
+        });
+        document.getElementById('filterStatus').addEventListener('change', (e) => {
+          state.filters.status = e.target.value;
+          renderPortfolio(computePortfolioSummary());
+        });
+        document.getElementById('filterSource').addEventListener('change', (e) => {
+          state.filters.source = e.target.value;
+          renderPortfolio(computePortfolioSummary());
+        });
+        document.getElementById('filterHaul').addEventListener('change', (e) => {
+          state.filters.haul = e.target.value;
+          renderPortfolio(computePortfolioSummary());
+        });
+        document.getElementById('sortPortfolio').addEventListener('change', (e) => {
+          state.filters.sort = e.target.value;
+          renderPortfolio(computePortfolioSummary());
+        });
+
+        // Table Edit / Delete Delegation
+        document.getElementById('portfolioTableBody').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action]');
+          if (!btn) return;
+          const action = btn.getAttribute('data-action');
+          const id = btn.getAttribute('data-id');
+          const item = state.items.find(x => x.id === id);
+          if (!item) return;
+
+          if (action === 'sell') {
+            openSellModal(item);
+          } else if (action === 'edit') {
+            openTxModal(item);
+          } else if (action === 'delete') {
+            openConfirmModal(
+              'Hapus Transaksi Emas?',
+              'Hapus pembelian ' + formatGrams(item.grams) + ' gr (' + item.source + ', ' + formatDateId(item.date) + ')?',
+              () => {
+                state.items = state.items.filter(x => x.id !== id);
+                saveState();
+                renderAll();
+                showToast('Transaksi berhasil dihapus.');
+              }
+            );
+          }
+        });
+
+        // Form Submit & Gram Chips
+        document.querySelectorAll('.gram-chip').forEach(chip => {
+          chip.addEventListener('click', () => {
+            document.getElementById('txGrams').value = chip.getAttribute('data-gram');
+            updateUnitPricePreview();
+          });
+        });
+        document.getElementById('txGrams').addEventListener('input', updateUnitPricePreview);
+        document.getElementById('txBuyPrice').addEventListener('input', updateUnitPricePreview);
+
+        document.getElementById('txForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('txId').value;
+          const grams = parseFloat(document.getElementById('txGrams').value);
+          const date = document.getElementById('txDate').value;
+          const buyPrice = parseFloat(document.getElementById('txBuyPrice').value);
+          const source = document.getElementById('txSource').value.trim();
+
+          if (!Number.isFinite(grams) || grams <= 0 || !date || !Number.isFinite(buyPrice) || buyPrice < 0 || !source) {
+            showToast('Lengkapi semua kolom dengan benar.', 'error');
+            return;
+          }
+
+          if (id) {
+            const idx = state.items.findIndex(x => x.id === id);
+            if (idx !== -1) {
+              state.items[idx] = { id, grams, date, buyPrice, source, lastZakatPaidDate: state.items[idx].lastZakatPaidDate || null, sold: state.items[idx].sold || null };
+              showToast('Transaksi berhasil diperbarui.');
+            }
+          } else {
+            state.items.push({
+              id: 'tx-' + Date.now(),
+              grams,
+              date,
+              buyPrice,
+              source,
+              lastZakatPaidDate: null
+            });
+            showToast('Pembelian ' + formatGrams(grams) + ' gr berhasil ditambahkan.');
+          }
+          saveState();
+          closeTxModal();
+          renderAll();
+        });
+
+        // Zakat Controls
+        document.getElementById('zakatRefDate').addEventListener('change', (e) => {
+          if (e.target.value) {
+            state.settings.zakatRefDate = e.target.value;
+            saveState();
+            renderAll();
+          }
+        });
+        document.getElementById('zakatHaulCalendar').addEventListener('change', (e) => {
+          state.settings.zakatHaulCalendar = e.target.value;
+          saveState();
+          renderAll();
+        });
+        document.getElementById('zakatMethod').addEventListener('change', (e) => {
+          state.settings.zakatMethod = e.target.value;
+          saveState();
+          renderAll();
+        });
+
+        document.getElementById('btnMarkPaidUntil').addEventListener('click', () => {
+          const cutoff = document.getElementById('zakatPaidUntilInput').value;
+          const payDate = document.getElementById('zakatLastPayDateInput').value || state.settings.zakatRefDate;
+          if (!cutoff) {
+            showToast('Pilih tanggal pembelian batas lunas zakat.', 'error');
+            return;
+          }
+          state.settings.zakatPaidUntilDate = cutoff;
+          state.settings.zakatLastPayDate = payDate;
+          let count = 0;
+          state.items.forEach(item => {
+            if (item.date <= cutoff) {
+              item.lastZakatPaidDate = payDate;
+              count += 1;
+            } else {
+              item.lastZakatPaidDate = null;
+            }
+          });
+          saveState();
+          renderAll();
+          showToast(count + ' transaksi s/d ' + formatDateId(cutoff) + ' dicatat lunas per ' + formatDateId(payDate) + '.');
+        });
+
+        document.getElementById('btnResetZakatPaid').addEventListener('click', () => {
+          openConfirmModal(
+            'Reset Status Pembayaran Zakat?',
+            'Riwayat pembayaran semua lot akan dihapus untuk memulai perhitungan siklus baru secara manual.',
+            () => {
+              state.items.forEach(item => { item.lastZakatPaidDate = null; });
+              saveState();
+              renderAll();
+              showToast('Status pembayaran zakat direset untuk siklus baru.');
+            }
+          );
+        });
+
+        document.getElementById('zakatTableBody').addEventListener('click', (e) => {
+          const btn = e.target.closest('button[data-action="toggle-zakat-paid"]');
+          if (!btn) return;
+          const id = btn.getAttribute('data-id');
+          const item = state.items.find(x => x.id === id);
+          if (!item) return;
+          const m = computeItemMetrics(item);
+          if (m.isPaidActive) {
+            item.lastZakatPaidDate = null;
+            showToast('Status lunas lot dibatalkan.');
+          } else {
+            item.lastZakatPaidDate = state.settings.zakatRefDate;
+            showToast('Lot dicatat lunas per ' + formatDateId(state.settings.zakatRefDate) + '.');
+          }
+          saveState();
+          renderAll();
+        });
+
+        // CSV & Reset
+        document.getElementById('btnExportCsv').addEventListener('click', exportToCsv);
+        document.getElementById('inputImportCsv').addEventListener('change', (e) => {
+          if (e.target.files && e.target.files[0]) {
+            handleImportCsv(e.target.files[0]);
+            e.target.value = '';
+          }
+        });
+        document.getElementById('btnResetData').addEventListener('click', () => {
+          openConfirmModal(
+            'Reset ke Data Awal Sheet?',
+            'Semua perubahan lokal akan diganti kembali dengan 33 transaksi asli dari Google Sheet "Simulasi emas".',
+            () => {
+              state.items = INITIAL_SHEET_DATA.map(x => Object.assign({}, x));
+              saveState();
+              renderAll();
+              showToast('Portofolio dikembalikan ke 33 transaksi awal Sheet.');
+            }
+          );
+        });
+
+        // Sell Modal buttons & form
+        document.getElementById('btnCloseSellModal').addEventListener('click', closeSellModal);
+        document.getElementById('btnCancelSellModal').addEventListener('click', closeSellModal);
+        document.getElementById('sellGrams').addEventListener('input', () => {
+          const sellG = parseFloat(document.getElementById('sellGrams').value) || 0;
+          const id = document.getElementById('sellItemId').value;
+          const item = state.items.find(x => x.id === id);
+          if (item && !item.sold && sellG > 0) {
+            document.getElementById('sellPrice').value = Math.round(sellG * state.settings.buybackPrice);
+          }
+          updateSellPreview();
+        });
+        document.getElementById('sellPrice').addEventListener('input', updateSellPreview);
+        document.getElementById('btnFillActiveBuyback').addEventListener('click', () => {
+          const sellG = parseFloat(document.getElementById('sellGrams').value) || 0;
+          document.getElementById('sellPrice').value = Math.round(sellG * state.settings.buybackPrice);
+          updateSellPreview();
+        });
+
+        document.getElementById('btnCancelSaleRevert').addEventListener('click', () => {
+          const id = document.getElementById('sellItemId').value;
+          const item = state.items.find(x => x.id === id);
+          if (!item) return;
+          item.sold = null;
+          saveState();
+          closeSellModal();
+          renderAll();
+          showToast('Penjualan dibatalkan. Lot kembali aktif di portofolio.');
+        });
+
+        document.getElementById('sellForm').addEventListener('submit', (e) => {
+          e.preventDefault();
+          const id = document.getElementById('sellItemId').value;
+          const idx = state.items.findIndex(x => x.id === id);
+          if (idx === -1) return;
+          const item = state.items[idx];
+
+          const sellG = parseFloat(document.getElementById('sellGrams').value);
+          const sellDate = document.getElementById('sellDate').value;
+          const sellPrice = parseFloat(document.getElementById('sellPrice').value);
+          const buyer = document.getElementById('sellBuyer').value.trim();
+
+          if (!Number.isFinite(sellG) || sellG <= 0 || sellG > item.grams + 0.0001 || !sellDate || !Number.isFinite(sellPrice) || sellPrice < 0 || !buyer) {
+            showToast('Periksa kembali gramasi, tanggal, dan harga jual.', 'error');
+            return;
+          }
+
+          if (!item.sold && sellG < item.grams - 0.0001) {
+            // Partial sale: split lot proportionally
+            const remGrams = Math.round((item.grams - sellG) * 100) / 100;
+            const soldRatio = sellG / item.grams;
+            const soldBuyPrice = Math.round(item.buyPrice * soldRatio * 100) / 100;
+            const remBuyPrice = Math.round((item.buyPrice - soldBuyPrice) * 100) / 100;
+
+            item.grams = remGrams;
+            item.buyPrice = remBuyPrice;
+
+            state.items.push({
+              id: 'sold-' + Date.now(),
+              grams: sellG,
+              date: item.date,
+              buyPrice: soldBuyPrice,
+              source: item.source,
+              lastZakatPaidDate: item.lastZakatPaidDate || null,
+              sold: { date: sellDate, sellPrice: Math.round(sellPrice), buyer }
+            });
+            showToast('Penjualan parsial ' + formatGrams(sellG) + ' gr dicatat. Sisa ' + formatGrams(remGrams) + ' gr tetap aktif.');
+          } else {
+            item.sold = { date: sellDate, sellPrice: Math.round(sellPrice), buyer };
+            showToast('Penjualan ' + formatGrams(item.grams) + ' gr berhasil disimpan.');
+          }
+
+          saveState();
+          closeSellModal();
+          renderAll();
+        });
+
+        // Cloud Sync Modal buttons
+        document.getElementById('btnOpenCloudSync').addEventListener('click', () => {
+          document.getElementById('cloudScriptUrl').value = state.settings.cloudScriptUrl || '';
+          document.getElementById('cloudSecretToken').value = state.settings.cloudSecretToken || '';
+          document.getElementById('cloudAutoSync').checked = Boolean(state.settings.cloudAutoSync);
+          const m = document.getElementById('cloudModal');
+          m.classList.remove('hidden');
+          m.classList.add('flex');
+        });
+        document.getElementById('btnCloseCloudModal').addEventListener('click', () => {
+          const m = document.getElementById('cloudModal');
+          m.classList.add('hidden');
+          m.classList.remove('flex');
+        });
+        document.getElementById('btnSaveCloudConfig').addEventListener('click', () => {
+          state.settings.cloudScriptUrl = document.getElementById('cloudScriptUrl').value.trim();
+          state.settings.cloudSecretToken = document.getElementById('cloudSecretToken').value.trim();
+          state.settings.cloudAutoSync = document.getElementById('cloudAutoSync').checked;
+          saveState(true);
+          document.getElementById('cloudSyncBtnLabel').textContent = state.settings.cloudScriptUrl ? 'Sheet Aktif' : 'Sync Sheet';
+          showToast('Pengaturan sinkronisasi Google Sheet disimpan.');
+        });
+        document.getElementById('btnCloudPush').addEventListener('click', () => {
+          state.settings.cloudScriptUrl = document.getElementById('cloudScriptUrl').value.trim();
+          state.settings.cloudSecretToken = document.getElementById('cloudSecretToken').value.trim();
+          state.settings.cloudAutoSync = document.getElementById('cloudAutoSync').checked;
+          saveState(true);
+          pushToGoogleSheet(false);
+        });
+        document.getElementById('btnCloudPull').addEventListener('click', () => {
+          state.settings.cloudScriptUrl = document.getElementById('cloudScriptUrl').value.trim();
+          state.settings.cloudSecretToken = document.getElementById('cloudSecretToken').value.trim();
+          state.settings.cloudAutoSync = document.getElementById('cloudAutoSync').checked;
+          saveState(true);
+          pullFromGoogleSheet();
+        });
+
+        // Confirm Modal buttons
+        document.getElementById('btnConfirmCancel').addEventListener('click', closeConfirmModal);
+        document.getElementById('btnConfirmOk').addEventListener('click', () => {
+          const fn = state.pendingConfirmAction;
+          closeConfirmModal();
+          if (typeof fn === 'function') fn();
+        });
+      }
+
+      // Initialize
+      loadState();
+      bindEvents();
+      if (state.settings.cloudScriptUrl) {
+        document.getElementById('cloudSyncBtnLabel').textContent = 'Sheet Aktif';
+      }
+      renderAll();
+    })();
+  </script>
+</body>
+</html>
